@@ -3,12 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 内容安全策略(CSP)：内联事件/样式较多，故放行 unsafe-inline；主要拦 object/外域脚本注入与 base 劫持 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
 <title>司货 · 任务校对工作台</title>
+<!-- 统一定时器注册表：先清后建 + 页面后台暂停/前台恢复，避免切 tab 时轮询堆积 -->
+<script>
+window.__IV=window.__IV||{list:[],map:{}};
+/* 当前页标签：render() 每次切页写入；页面专属定时器据此决定是否真正执行 */
+window.__curPage=window.__curPage||'';
+window.__reg=function(fn,ms,name,pages){
+  var key=name||'';
+  /* 按 name 防重入：同名定时器重复注册时，先停掉旧的再覆盖 */
+  if(key && window.__IV.map && window.__IV.map[key]){
+    try{ window.__IV.map[key].stop(); }catch(e){}
+    window.__IV.list=(window.__IV.list||[]).filter(function(r){return r!==window.__IV.map[key];});
+  }
+  /* 定时器分两类，均为“故意全页跑”，无需页面白名单：
+     - 全局轮询(sync/pull/admin tick/ui红点·称号·月亮)：数据同步与全局状态，本就应跨页常驻；
+     - 页面专属(如统计页长图按钮)：改用 DOM 自适应（自己判断目标元素在不在，幂等、找不到就return），
+       比“页面白名单”更稳——不依赖 __curPage 的 render 时序。
+     故此处不再保留 pages 白名单分支（已收干净，无死代码）。 */
+  var rec={fn:fn,raw:fn,ms:ms,name:key,id:null};
+  rec.start=function(){ if(rec.id==null) rec.id=setInterval(rec.fn,rec.ms); };
+  rec.stop=function(){ if(rec.id!=null){ clearInterval(rec.id); rec.id=null; } };
+  rec.start();
+  try{ window.__IV.list.push(rec); if(key) window.__IV.map[key]=rec; }catch(e){}
+  return rec.id;
+};
+/* 页面切后台时暂停定时器，回前台立即补跑一次再恢复（含 UI 轻定时器 name=ui） */
+document.addEventListener('visibilitychange',function(){
+  var L=(window.__IV&&window.__IV.list)||[];
+  for(var i=0;i<L.length;i++){
+    var r=L[i];
+    if(document.hidden){ r.stop(); }
+    else { try{ r.fn(); }catch(e){} r.start(); }
+  }
+});
+/* localStorage 版本锚点 + 迁移骨架（目前迁移表为空，留作以后改数据结构时用） */
+(function(){ try{
+  var VK='sihuo_ver', CUR='1';
+  var v=localStorage.getItem(VK);
+  /* 迁移表：key=旧版本号，value=迁移函数（把数据从旧版本升到下一版本）。
+     将来改数据结构时，追加 migrate['1']=function(){...} 即可逐步升到 CUR。 */
+  var migrate={
+    /* 示例（未来启用）：'1':function(){ var old=localStorage.getItem('sihuo_xxx'); if(old){...} } */
+  };
+  if(v===null){ localStorage.setItem(VK,CUR); }
+  else if(v!==CUR){
+    var guard=0; /* 按顺序执行迁移直到追平 CUR；无迁移函数则安全跳过 */
+    while(v!==CUR && guard<20){ guard++; var fn=migrate[v]; if(typeof fn==='function'){ try{ fn(); }catch(e){} } v=String(Number(v)+1); }
+    localStorage.setItem(VK,CUR);
+  }
+}catch(e){} })();
+</script>
 <style>
 :root{--bg:#FDF7FA;--card:#FFFFFF;--line:#F0DCE6;--mint:#A8C4BA;--mint-d:#7FA192;--peach:#F3C6A8;--peach-l:#F1C9AE;--peach-d:#E4946B;--rose:#C77B6A;--ink:#3D3540;--gray:#9A8F99;--lemon:#E8D9A0;--gold:#D9B56A;--mailn:#B7A6AE;--hero-gate-a:#E7C9A8;--hero-gate-b:#C98F63;--hero-pick-a:#A8C4BA;--hero-pick-b:#7FA192;--hero-stat-a:#E7D3AE;--hero-stat-b:#C9A66B;--hero-list-a:#C3CEDE;--hero-list-b:#8E9BC0;--hero-mail-a:#F1C9AE;--hero-mail-b:#E4946B;--hero-adm-a:#D9B56A;--hero-adm-b:#B08A3C}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,"Noto Sans CJK SC","WenQuanYi Micro Hei",sans-serif;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
 /* ===== 货单首页 ===== */
 #bill{position:relative;min-height:100%;padding:18px 16px 40px;display:flex;flex-direction:column;align-items:center}
 .paper{position:relative;width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px 16px 14px}
@@ -270,7 +322,10 @@ html[data-theme="dark"] .pageAnim{animation:pageInDark .40s ease-out}
 #view{position:relative;z-index:2;overflow:visible!important;height:auto!important}
 #view>*{position:relative;z-index:2}
 #view .wrap{min-height:60vh;height:auto!important;overflow:visible!important}
-@media(prefers-reduced-motion:reduce){#bub{display:none!important}.sp{display:none!important}.hero .bars i,.hero::after,.stat-empty,.stat-empty .se-tip,.stat-empty .se-ico,.stat-empty .se-dot,.stat-empty .se-bar{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#bub{display:none!important}.sp{display:none!important}.hero .bars i,.hero::after,.stat-empty,.stat-empty .se-tip,.stat-empty .se-ico,.stat-empty .se-dot,.stat-empty .se-bar{animation:none!important}
+/* 补齐常驻动画：红点脉冲/颜文字浮动/tab红点/回复红点/定位脉冲/呼吸/浮动等 infinite 动画一并关闭 */
+*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+.row .mk.new,.stat-empty .se-dot,.tab .tdot,.__rbdot,.mkdot,.hero .hero-face.mini,.locatePulse,.homeGlow,.breathe,.float,.sunSpin,.clockSwing{animation:none!important}}
 @media(min-width:640px){
   #bill{padding:64px 20px 88px}.paper{max-width:640px;padding:34px 30px 26px}
   .bh h1{font-size:38px;letter-spacing:8px}.bh .sub{font-size:12px;margin-top:8px}
@@ -688,7 +743,7 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
             subs:function(x){return{id:x.id,name:x.name,task:x.task,content:x.content||"",created_at:x.created_at||new Date().toISOString(),at:x.created_at||x.at||new Date().toISOString(),files:x.files||[]};},
             reqs:function(x){var d=(x.data&&typeof x.data==="object"&&!Array.isArray(x.data))?x.data:{};function g(k,def){return (d[k]!==undefined&&d[k]!==null)?d[k]:def;}
               var st=x.status||d.status||"pending";
-              return{id:String(x.id!=null?x.id:(d.id!=null?d.id:"")),from:g("from",x.name||""),to:g("to",""),task:g("task",x.task||""),person:g("person",x.person||""),real:g("real",g("realname",x.realname||"")),status:st,at:g("at",x.created_at||new Date().toISOString()),resultSeen:(x.read_by_applicant===true),readAt:g("readAt",x.read_at||""),replies:g("replies",x.replies||null),rootId:g("rootId",d.root_id||""),content:g("content",""),detail:g("detail",""),due:g("due",""),scope:g("scope",""),assignees:d.assignees!==undefined?d.assignees:undefined,type:g("type",""),applyTask:g("applyTask",false),applyJoin:g("applyJoin",x.apply_join===true||x.applyJoin===true),rename:g("rename",x.rename===true),applyLeader:g("applyLeader",x.apply_leader===true||x.applyLeader===true),applyJoinGroup:g("applyJoinGroup",x.apply_join_group===true||x.applyJoinGroup===true),kickGroup:g("kickGroup",x.kick_group===true||x.kickGroup===true),applyNewGroup:g("applyNewGroup",x.apply_new_group===true||x.applyNewGroup===true),transferLeader:g("transferLeader",x.transfer_leader===true||x.transferLeader===true),createGroup:g("createGroup",false),group:g("group",""),target:g("target","")};},
+              return{id:String(x.id!=null?x.id:(d.id!=null?d.id:"")),from:g("from",x.name||""),to:g("to",""),task:g("task",x.task||""),person:g("person",x.person||""),real:g("real",g("realname",x.realname||"")),status:st,at:g("at",x.created_at||new Date().toISOString()),resultSeen:(x.read_by_applicant===true),readAt:g("readAt",x.read_at||""),replies:g("replies",x.replies||null),rootId:g("rootId",d.root_id||""),content:g("content",""),detail:g("detail",""),due:g("due",""),scope:g("scope",""),assignees:d.assignees!==undefined?d.assignees:undefined,type:g("type",""),idcode:g("idcode",g("xuehao","")),contact:g("contact",""),applyTask:g("applyTask",false),applyJoin:g("applyJoin",x.apply_join===true||x.applyJoin===true),rename:g("rename",x.rename===true),applyLeader:g("applyLeader",x.apply_leader===true||x.applyLeader===true),applyJoinGroup:g("applyJoinGroup",x.apply_join_group===true||x.applyJoinGroup===true),kickGroup:g("kickGroup",x.kick_group===true||x.kickGroup===true),applyNewGroup:g("applyNewGroup",x.apply_new_group===true||x.applyNewGroup===true),transferLeader:g("transferLeader",x.transfer_leader===true||x.transferLeader===true),createGroup:g("createGroup",false),group:g("group",""),target:g("target","")};},
             profiles:function(x){return{name:x.name,real:x.realname||"",pw:x.pw||"",pending:x.pending!==false,is_admin:x.is_admin===true,mustLogin:x.must_login===true,idcode:x.idcode||"",contact:x.contact||"",groups:x.groups||[],leader:(x.leader===true||x.leader==="true"||x.leader===1||x.leader==="1"),at:x.at||null};}};
   var Cloud={
     ready:function(){return window.cloudOK;},
@@ -701,6 +756,10 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
           var d={people:(all[0].data||[]).map(norm.people),tasks:(all[1].data||[]).map(norm.tasks),
                  subs:(all[2].data||[]).map(norm.subs),reqs:(all[3].data||[]).map(norm.reqs),
                  profiles:(all[4].data||[]).map(norm.profiles)};
+          /* 名单身份码内存表(仅内存,不缓存)：name(规范化)→身份码。目前没用于注册校验，留作登录/展示 */
+          try{var _rm={};function _nk(s){return String(s||"").trim().toLowerCase().replace(/\s+/g,"");}
+            (all[0].data||[]).forEach(function(x){var nm=x.name||x.realname||"";var ic=x.idcode||x.xuehao||x.sno||x.student_no||x.code||"";var k=_nk(nm);if(k&&String(ic).trim())_rm[k]=String(ic).trim();});
+            window.__rosterIdcode=_rm;}catch(_e){}
           /* ★过滤墓碑：本机删过的信（id 或 _cloudId 在黑名单里）一律不进缓存，避免删了又被拉回 */
           try{var _tb=(typeof window.__tombAll==="function")?window.__tombAll():[];
             if(_tb&&_tb.length&&d.reqs&&d.reqs.length){
@@ -722,6 +781,7 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
           try{var _all=d.profiles||[];window.SB.from("rejects").select("*").then(function(rr){
             if(rr&&rr.error)return;var loc={};try{loc=JSON.parse(localStorage.getItem("sihuo_rejects")||"{}");}catch(e){}
             (rr.data||[]).forEach(function(x){var k=(x.who||"")+"|"+(x.task||"");if(k!=="|")loc[k]={who:x.who||"",task:x.task||"",msg:x.msg||"",at:x.created_at||x.at||new Date().toISOString()};});
+            try{var _ks=Object.keys(loc);if(_ks.length>300){_ks.sort(function(a,b){return String(loc[a].at||"").localeCompare(String(loc[b].at||""));});_ks.slice(0,_ks.length-300).forEach(function(k){delete loc[k];});}}catch(e0){}
             try{localStorage.setItem("sihuo_rejects",JSON.stringify(loc));}catch(e2){}
             try{if(typeof updateBadges==="function")updateBadges();}catch(e3){}
             try{if(typeof cur!=="undefined"&&cur&&(cur==="mail"||cur==="list"))render(cur);}catch(e4){}
@@ -900,10 +960,10 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
         });
       }).catch(function(e){return {ok:false,reason:"error",msg:(e&&e.message)||""};});
     },
-    /* ★路线2·学生真登录：姓名 + 密码 → profiles.email → signInWithPassword → 拿 JWT。
-       与 signInByName 的区别：本函数【放行学生】，不要求管理员；管理员也能登（返回 is_admin:true）。
+    /* 正式登录：姓名 + 密码 → profiles.email → signInWithPassword → 拿 JWT。
+       学生和管理员都能登（管理员返回 is_admin:true）。
        返回 {ok:true,name,is_admin} / {ok:false,reason:'no_cloud'|'no_name'|'no_email'|'pending'|'email_not_confirmed'|'credentials'|'error'}
-       —— reason 为 no_name/no_email/error 时，调用方应【回落本机假登录】，保证建号前平滑过渡。 */
+       —— reason 为 no_name/no_email/error 时，调用方可回落到本机登录（兼容没建号的老账号）。 */
     signInStudent:function(nm,pw){
       if(!window.SB||!window.SB.auth)return Promise.resolve({ok:false,reason:"no_cloud"});
       nm=String(nm||"").trim();
@@ -1000,7 +1060,7 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
         })
         .catch(function(){return [];});
     },
-    /* ★ 驳回注册申请：删除该 profiles 行（需 RLS 允许管理员删除；删不掉时会报错由页面提示） */
+    /* 驳回注册申请：删除该 profiles 行（需 RLS 允许管理员删除；删不掉时会报错由页面提示） */
     rejectProfileByName:function(n){
       if(!window.SB)return Promise.resolve("err:no_cloud");
       var nm=String(n||"").trim();
@@ -1028,9 +1088,10 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
   /* ===== 提交记录：追加式流水（本机 RKEY，只 push 不覆盖；云端 submit_logs 优先）===== */
   var RKEY="sihuo_submit_logs";
   function readLogs(){try{var a=JSON.parse(localStorage.getItem(RKEY)||"[]");return Object.prototype.toString.call(a)==="[object Array]"?a:[];}catch(e){return[];}}
-  function writeLogs(arr){try{localStorage.setItem(RKEY,JSON.stringify(arr||[]));return true;}catch(e){
+  var LOG_MAX=300; /* 本机流水最多留最近 300 条，超出裁掉最旧，避免 localStorage 超限 */
+  function writeLogs(arr){var a=(arr||[]).slice(); if(a.length>LOG_MAX)a=a.slice(-LOG_MAX); try{localStorage.setItem(RKEY,JSON.stringify(a));return true;}catch(e){
     /* 撑满时只丢最旧的，保证本次这条一定落盘 */
-    try{var a=(arr||[]).slice();while(a.length){a.shift();try{localStorage.setItem(RKEY,JSON.stringify(a));return true;}catch(e2){}}return false;}catch(e3){return false;}
+    try{while(a.length){a.shift();try{localStorage.setItem(RKEY,JSON.stringify(a));return true;}catch(e2){}}return false;}catch(e3){return false;}
   }}
   window.getSubmitLogs=function(){var l=readLogs();return l.sort(function(a,b){return String(b.at||"").localeCompare(String(a.at||""));});};
   /* 统一写记录入口：云端写失败自动降级本机，永不抛出、永不阻断交件 */
@@ -1238,7 +1299,7 @@ window.syncEnrollKey=syncEnrollKey;
 setTimeout(function(){try{syncEnrollKey(function(){try{if(typeof cur!=="undefined"&&cur==="list")render("list");}catch(e){}});}catch(e){}},900);
 /* 口号注册开关：默认关，需管理员在管理模式开启 */
 function enrollOn(){try{return localStorage.getItem("sihuo_enroll_on")==="1";}catch(e){return false;}}
-/* ★ 审核开关：true=注册后需管理员审核通过才能登录（默认，跟原来一样）；false=免审核，注册即可直接登录。
+/* 审核开关：true=注册后需管理员审核通过才能登录（默认）；false=免审核，注册即可直接登录。
    管理员在「账号管理」面板里一键切换「要我审核 / 免审核」。名单判断不受此开关影响，始终独立生效。 */
 var REVIEW_CACHE_KEY="sihuo_review_on",REVIEW_SETTING_ID="__settings__";
 /* 云端统一开关：所有设备读到同一个值。读到本地先给默认值 true，云端回来后再覆盖并刷新界面 */
@@ -1273,7 +1334,7 @@ function syncReviewSetting(cb){
 window.syncReviewSetting=syncReviewSetting;
 setTimeout(function(){try{syncReviewSetting(function(v){try{if(typeof cur!=="undefined"&&cur==="list")render("list");}catch(e){}});}catch(e){}},800);
 function setEnrollOn(b){try{localStorage.setItem("sihuo_enroll_on",b?"1":"0");}catch(e){}}
-/* ★ 注册资格：口令对 或 名字在名单上（满足一个即可），才能把申请提交给管理员 */
+/* 注册资格：口令对 或 名字在名单上（满足一个即可），才能把申请提交给管理员 */
 function normS(x){return String(x||"").trim().toLowerCase().replace(/\s+/g,"");}
 /* 名单判断：以云端 people 表为准（所有人一致），云端没拉到时退回本机缓存名单 */
 window.__rosterNames=null;
@@ -1290,6 +1351,10 @@ function setRosterNames(list){
   }).filter(function(s){return !!normS(s);});
 }
 function enrollEligible(nm,code){return (enrollOn()&&code&&code===getEnrollKey())||inRosterName(nm);}
+/* 名单身份码：people 表若带身份码列(idcode/xuehao/sno/student_no/code)，落到内存表。
+   注册时不再拿它校验身份码（身份码证明不了本人），不写进本机缓存 */
+function normIdcode(s){return String(s||"").trim().toLowerCase().replace(/\s+/g,"");}
+function rosterIdcodeFor(nm){var k=normS(nm);if(!k)return "";var m=window.__rosterIdcode||{};return m[k]||"";}
 function genTempPass(){var s="";try{var a=new Uint8Array(4);(window.crypto||window.msCrypto).getRandomValues(a);for(var i=0;i<a.length;i++)s+=a[i].toString(16);}catch(e){s=String(Math.random()).slice(2,10);}return s;}
 function initAdminPass(){
   try{
@@ -1315,8 +1380,8 @@ function getEverAdmin(){try{return localStorage.getItem(EVERADMIN_KEY)==="1";}ca
 function setEverAdmin(){try{localStorage.setItem(EVERADMIN_KEY,"1");}catch(e){}}
 function getAcct(){try{var a=JSON.parse(localStorage.getItem(ACCT_KEY)||"");return (a&&a.name)?a:null;}catch(e){return null;}}
 function setAcct(a){try{localStorage.setItem(ACCT_KEY,JSON.stringify(a));}catch(e){}}
-/* ★过渡补丁·记住本机凭据：退出(换号)只清 ACCT_KEY 登录态，凭据另存 CRED_KEY，
-   重进登录框自动回填姓名+身份码，密码可免密直登。等路线2真Auth全量铺开后自然退役。
+/* 记住本机凭据：退出(换号)只清 ACCT_KEY 登录态，凭据另存 CRED_KEY，
+   重进登录框自动回填姓名+身份码，密码可免密直登。
    注意：存的是 pw 的哈希(与 acct.pw 同源)，不是明文密码。 */
 var CRED_KEY="sihuo_cred";
 function getCred(){try{var a=JSON.parse(localStorage.getItem(CRED_KEY)||"");return (a&&a.name&&a.pw)?a:null;}catch(e){return null;}}
@@ -1617,6 +1682,14 @@ function showLoginForm(afterFn){
     if(rn.length>12)return fail("姓名太长，12 字以内");
     if(!idcode)return fail("请输入身份码（学号/考号）");
     var acct=getAcct();
+    /* ★修复“切号把自己锁外面”：pending(未获批准)的账号＝等于没登录(isLoggedIn也这么认)，
+       不该霸占本机单账号槽位。否则注册一个待审核号后，本机被它绑定，想切回(尤其管理员)
+       会被下面“本机已绑定…请先退出”一直挡住，形成“注册→切不回→又注册”的死循环。
+       处理：待审核号若是本人重试→提示等审核；若是别人想切进来→清掉这个无效绑定、放行切换。 */
+    if(acct&&acct.pending){
+      if(acct.name===rn){ try{showPendingWelcome(rn);}catch(e){} return fail("账号还在审核中，请等管理员通过后登录"); }
+      try{localStorage.removeItem(ACCT_KEY);}catch(e){} acct=null;
+    }
     /* ★过渡补丁：本机无登录态但有凭据时，用凭据补齐 acct(姓名匹配)，实现退出后免密重登 */
     if((!acct||!acct.pw)){
       var _cd=getCred();
@@ -1687,11 +1760,35 @@ function showLoginForm(afterFn){
       var _p=window.SB&&window.SB.from("people").select("name,tag,active").eq("active",true);
       if(_p&&_p.then)await _p.then(function(pr){if(pr&&!pr.error)setRosterNames((pr.data||[]).map(function(x){return [x.name,x.tag];}));},function(){});
     }catch(e){}
-    if(!enrollEligible(rn,code)){
-      return fail(enrollOn()?("注册口令不对，且「"+rn+"」也不在名单上——口令正确或在名单上，满足一个才能提交申请"):("「"+rn+"」不在名单上，且未开启注册口令，暂不能提交申请"));
+    /* 名单成员不走自助注册：账号一律由管理员贴名单批量建号后下发（学号+初始密码）。
+       密码/身份码本身证明不了“是不是本人”，所以这里只保证名单内的人不被自助注册顶掉。 */
+    if(inRosterName(rn)){
+      return fail("「"+rn+"」是名单成员，账号由管理员统一创建下发，请用管理员给你的学号+密码登录；还没有账号请联系管理员");
     }
+    if(!enrollEligible(rn,code)){
+      return fail(enrollOn()?("注册口令不对，且「"+rn+"」不在名单上——请向管理员确认注册口令"):("「"+rn+"」不在名单上，且未开启注册口令，暂不能提交申请"));
+    }
+    /* 已注册的账号不能再注册：名字已有已批准账号时，只能直接登录。
+       主要是防止误把在用的账号覆盖成待审核，把本人锁在门外。同名不同人找管理员建号（如 张三一/张三二）。
+       注意：这只保证账号唯一，不验证"注册的人是不是本人"——内部工具靠管理员建号时把关。 */
+    try{
+      if(window.Cloud&&window.Cloud.ready()&&window.Cloud.getProfile){
+        var _exist=await window.Cloud.getProfile(rn);
+        if(_exist&&_exist.pending===false){
+          return fail("「"+rn+"」已注册，请直接登录；若是同名不同人，请联系管理员");
+        }
+      }else{
+        /* 未接云(本地模式)：以本机已放行名单为准，名字已在放行名单=已注册，不能重复注册 */
+        if(isApprovedLocal(rn)){ return fail("「"+rn+"」已注册，请直接登录；若是同名不同人，请联系管理员"); }
+      }
+    }catch(e){}
+    /* 注：这里曾有一段"身份码必须对上名单记录"的校验，已按需求移除。
+       原因：身份码(学号/考号)证明不了"填码的人就是本人"，挡不住真想冒名的人，
+       反而要维护 people 表的身份码列、徒增误伤。现在注册只守一条红线：已注册的账号不允许再注册。 */
     /* 本机已绑别的人：先退出 */
     var acct=getAcct();
+    /* 同登录：待审核号＝没登录，不霸占槽位。本机若绑的是待审核号，直接清掉、允许改注册，避免把自己锁死 */
+    if(acct&&acct.pending){ try{localStorage.removeItem(ACCT_KEY);}catch(e){} acct=null; }
     if(acct&&acct.name&&acct.name!==rn){ return fail("本机已绑定「"+acct.name+"」，请先退出再注册"); }
     /* ★ 是否要管理员审核，由管理员在「账号管理」里的审核开关决定：
        reviewOn()=true → pending 进待审核，等管理员点通过才能登录（默认，跟原来一样）；
@@ -1708,6 +1805,19 @@ function showLoginForm(afterFn){
       }
     }catch(e){console.warn("setProfile sync",e);}
     try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e){}
+    /* ★注册申请通知管理员：往管理员邮箱“申请”里发一条“申请入册”。
+       只带 姓名/身份码(学号)/联系方式/时间，绝不带密码（密码只在 na.pw 本机哈希+profiles，不入信）。
+       去重：同名同身份码且已有一条待批复的入册申请就不重复发，避免反复点注册刷屏。 */
+    try{
+      var _rqAll=ReqStore.all();
+      var _dup=_rqAll.some(function(x){return x&&x.applyJoin&&x.from===rn&&String(x.idcode||"")===String(idcode||"")&&x.status==="pending";});
+      if(!_dup){
+        ReqStore.add({type:"applyJoin",applyJoin:true,from:rn,real:rn,to:"admin",
+          idcode:idcode||"",contact:contact||"",
+          content:"申请入册 · 姓名："+rn+"；学号/身份码："+(idcode||"（未填）")+"；联系方式："+(contact||"（未填）"),
+          task:"",person:""});
+      }
+    }catch(e){console.warn("注册通知管理员失败",e);}
     try{close();}catch(e){}
     if(needRev){
       try{toast("注册申请已提交，等管理员审核通过后登录 ✓");}catch(e){}
@@ -2119,7 +2229,7 @@ window.SihuoSync={
     window.addEventListener("online",function(){setTimeout(flush,1500);});
     document.addEventListener("visibilitychange",function(){if(!document.hidden)flush();});
     window.addEventListener("focus",function(){flush();});
-    setInterval(flush,60000); /* 60s 兜底扫一次队列 */
+    __reg(flush,60000,'sync'); /* 60s 兜底扫一次队列（后台自动暂停，杜绝堆积） */
   }
 })();
 
@@ -2489,7 +2599,7 @@ function setStamp(page,text){var row=document.querySelector('.row[data-go="'+pag
 function mergePendingSubsIntoView(){try{var pend=(window.SihuoSync&&window.SihuoSync.allSubs)?window.SihuoSync.allSubs():[];if(!pend||!pend.length)return;var key=function(s){return (s.name||"")+"|"+(s.task||"")+"|"+(s.content||"")+"|"+(s.at||"")};var seen={};SUBS.forEach(function(s){seen[key(s)]=1;});var add=[];pend.forEach(function(s){if(!seen[key(s)]){seen[key(s)]=1;add.push(s);}});if(add.length){SUBS=SUBS.concat(add);try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e){}try{softRefresh(true);}catch(e){}}}catch(e){}}
 function refreshStamps(){
   var st=refreshStats();
-  var mn=document.getElementById("mailNRow");if(mn){var _m=myUnreadMsgs();var _u=(_m.rej||0)+(_m.req||0)+(_m.res||0);window.__mailStat={total:_m.n,inbox:_m.inbox||0,unread:_u};mn.textContent=(_u>0?'未读':'已读');mn.className='em'+(_u>0?' unread-on':'');}
+  var mn=document.getElementById("mailNRow");if(mn){var _m=myUnreadMsgs();var _u=(_m.rej||0)+(_m.req||0)+(_m.res||0);window.__mailStat={total:_m.n,inbox:_m.inbox||0,unread:_u};mn.textContent='';mn.className='em';}
   /* 闸口号章：全部交齐则盖“达成”，否则撤掉 */
   try{ setStamp("gate",(st.total>0&&st.done>=st.total)?"达成 ✓":""); }catch(e){}
   updateBadges(st);
@@ -2781,7 +2891,7 @@ function tabBadge(pageId){
   var id=({gate:"gate",pick:"pick",mail:"mail"})[pageId];
   if(!id)return false;
   if(TAB_DOTS[id])return true;
-  try{if(id==="mail"&&pendingReqs().length>0)return true;}catch(e){}
+  try{if(id==="mail"&&computeMailBadge().dot)return true;}catch(e){}
   return false;
 }
 function syncTabDots(){
@@ -2791,7 +2901,7 @@ function syncTabDots(){
     try{
       if(k==="gate"){var st=refreshStats();var _allDone=(st.total>0&&st.done>=st.total);var _seen=seenGet();if(!_allDone&&_seen.gateDone){_seen.gateDone=false;seenSet(_seen);}on=(_allDone&&!_seen.gateDone);}
       else if(k==="pick"){var seen=seenGet();var _openN=TASKS.filter(function(t){return t.open!==false}).length;if(seen.pickN==null){seen.pickN=_openN;seenSet(seen);}on=(_openN>seen.pickN);}
-      else{var _m=myUnreadMsgs();var mine=_m.unread;on=(mine>0||pendingReqs().length>0);}
+      else{on=computeMailBadge().dot;}
     }catch(e){}
     TAB_DOTS[k]=on;
   });
@@ -2836,6 +2946,16 @@ function myUnreadMsgs(){
   window.__mailStat={total:inbox+rej+req+minePending+res+fbUnread,inbox:inbox,unread:rej+req+res+fbUnread};
   return {n:inbox+rej+req+minePending+res+fbUnread,total:inbox+rej+req+minePending+res+fbUnread,inbox:inbox,unread:rej+req+res+fbUnread,rej:rej,req:req,res:res,minePending:minePending,fbUnread:fbUnread};
 }
+/* 统一红点/计数口径：所有红点亮灭、未读数字都从这里取，避免多处各算各的导致“标签没亮但点进去有未读” */
+function computeMailBadge(){
+  var m=myUnreadMsgs();
+  var unread=(m.rej||0)+(m.req||0)+(m.res||0)+(m.fbUnread||0); /* 需要我处理的：退回+收到待批+我的申请有结果未读+反馈未读 */
+  var pending=m.minePending||0;                                 /* 我发出去还在待批的 */
+  var reply=0;                                                  /* 我发出的反馈有新回复（原 __rbdot 第4套口径，现并入统一口径） */
+  try{if(typeof pendingReplyCount==="function")reply=pendingReplyCount()||0;}catch(e){}
+  return {unread:unread,pending:pending,reply:reply,total:m.total||0,inbox:m.inbox||0,
+          dot:(unread>0||pending>0||reply>0),detail:m};
+}
 /* 我把自己的申请结果标记为已读（进邮箱/点横幅后调用） */
 function markMyReqResultsSeen(){
   var me=currentUser; if(!me)return;
@@ -2871,12 +2991,9 @@ function updateBadges(st){
   var cnt=SUBS.length;
   if(seen.mailN==null){seen.mailN=cnt;seenSet(seen);}
   var newMail=(cnt>0&&cnt>seen.mailN);
-  /* 邮箱徽标：优先显示个人未读消息，其次全站新交件，再有就是待批申请 */
-  var mine=myUnreadMsgs().unread;
-  /* 待批申请红点：只要有未处理的待批申请就常亮（管理员看全部，其他人看到发给自己的）；通过/驳回后待批归零才消失 */
-  var pendReq=0;try{pendReq=pendingReqs().length;}catch(e){}
-  var newReq=(pendReq>0);
-  setBadge("mail",((mine>0||newReq)?('<span class="mkdot"></span>'):""),"new");
+  /* 邮箱徽标：统一走 computeMailBadge()，红点亮灭与“未读N封”同一口径，杜绝“标签没亮但点进去有未读” */
+  var _mb=computeMailBadge();
+  setBadge("mail",(_mb.dot?('<span class="mkdot"></span>'):""),"new");
   try{refreshHomeMsg();}catch(e){}
   try{refreshBillTip();}catch(e){}
   try{syncTabDots();}catch(e){}
@@ -3257,8 +3374,12 @@ h='<div class="hero" style="background:linear-gradient(135deg,var(--hero-mail-a)
         return '<div class="att">'+typ+'<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+short+' · '+who+'</span><span class="who">'+esc(String(r.at||"").slice(5,16)||"")+'</span><span class="tagx">'+st+'</span>'+'<span class="btn s" '+(r.applyTask?'data-taskdetail':'data-reqdetail')+'="'+esc(String(r.id||""))+'">'+(openNow?'收起':'详情')+'</span>'+(r.status==="pending"?'<span class="btn s g" data-reqdel="'+esc(String(r.id||""))+'" title="删除邮件">'+(toMeR?'✕':'撤回')+'</span>':'<span class="btn s g" data-reqdel="'+esc(String(r.id||""))+'" title="删除">✕</span>')+'</div>'+
           (!r.applyTask?(function(){
             if(!openNow)return "";
-            var rows=[['类型',short.replace(/<[^>]+>/g,"")],['谁',(toMeR?'来自 ':'发给 ')+(r.from||r.to||r.person||"")],['内容',r.content||r.detail||r.real||r.group||"—"],['时间',String(r.at||"")],['状态',st]];
+            var rows=[['类型',short.replace(/<[^>]+>/g,"")],['谁',(toMeR?'来自 ':'发给 ')+(r.from||r.to||r.person||"")]];
+            if(r.applyJoin)rows.push(['姓名',r.real||r.from||"—"],['学号',r.idcode||r.xuehao||"（未填）"],['联系方式',r.contact||"（未填）"]);
+            else rows.push(['内容',r.content||r.detail||r.real||r.group||"—"]);
+            rows.push(['时间',String(r.at||"")],['状态',st]);
             var body='<div style="font-size:12px;line-height:1.9">'+rows.map(function(kv){return '<div style="display:flex;gap:8px;border-bottom:1px dashed var(--line)"><span style="color:var(--muted);min-width:44px">'+kv[0]+'</span><span style="flex:1;min-width:0;word-break:break-all">'+esc(String(kv[1]||""))+'</span></div>';}).join("")+'</div>';
+            body+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="btn s" data-reqcopy="'+esc(r.id)+'" data-rcjoin="'+(r.applyJoin?"1":"")+'" data-rcname="'+esc(r.real||r.from||"")+'" data-rcid="'+esc(r.idcode||r.xuehao||"")+'">复制内容</span></div>';
             if(toMeR&&r.status==="pending")body+='<div style="display:flex;gap:8px;margin-top:8px"><span class="btn s" data-reqpass="'+esc(r.id)+'">通过</span><span class="btn s g" data-reqrej="'+esc(r.id)+'">驳回</span></div>';
             return '<div style="margin-top:6px">'+body+'</div>';
           })():'')+
@@ -3350,7 +3471,7 @@ function askConfirm(cfg){
   document.getElementById("cfCancel").onclick=function(ev){if(ev)ev.stopPropagation();close();cfg.onCancel&&cfg.onCancel();};
   box.onclick=function(ev){if(ev.target===box)close();};
 }
-/* ★ 自制输入弹窗：预览小窗(sandbox iframe)里 window.prompt 会被浏览器静默禁用，所以称号输入不能用 prompt */
+/* 自制输入弹窗：预览小窗(sandbox iframe)里 window.prompt 会被浏览器静默禁用，所以称号输入不能用 prompt */
 function askInput(cfg){
   var box=document.getElementById("titleBox");if(!box){(cfg.onOk&&cfg.onOk(null));return;}
   document.getElementById("ttFace").textContent=cfg.face||"( ˘ω˘ )";
@@ -3520,6 +3641,13 @@ function delSubById(id){
     var k="sihuo_rejects",all={};
     try{all=JSON.parse(localStorage.getItem(k)||"{}");}catch(e){}
     all[nm+"|"+title]={who:nm,task:title,msg:msg,at:new Date().toISOString()};
+    /* 退回通知按“人名|任务”存对象。rejects 无 read 字段——“存在即未读”，
+       被 __takeReject 交件消费时才删。故上限设 1000（覆盖 人数×任务数 合理范围，正常使用不触发裁剪），
+       仅作异常暴涨的极端兜底；裁剪只丢最旧，避免误伤尚未被取走的退回提示（消息凭空消失）。 */
+    try{var ks=Object.keys(all); if(ks.length>1000){
+      ks.sort(function(a,b){var ta=all[a]&&all[a].at||"",tb=all[b]&&all[b].at||"";return ta<tb?-1:ta>tb?1:0;});
+      var del=ks.length-1000; for(var i=0;i<del;i++){ delete all[ks[i]]; }
+    }}catch(_e){}
     try{localStorage.setItem(k,JSON.stringify(all));}catch(e2){}
     if(window.Cloud&&window.Cloud.setReject)window.Cloud.setReject(nm,title,msg).catch(function(e){console.warn("setReject",e);});
   }
@@ -4665,6 +4793,26 @@ function bindView(){
     Array.prototype.forEach.call(v.querySelectorAll("[data-taskcopy]"),function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();
       var r=findReqRec(b.getAttribute("data-taskcopy"))||{};
       cp((r.task||"")+"\n"+(r.detail||"")+(r.due?"\n限期："+r.due:"")+(r.scope?"\n范围："+r.scope:""));};});
+    Array.prototype.forEach.call(v.querySelectorAll("[data-reqcopy]"),function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();
+      var r=findReqRec(b.getAttribute("data-reqcopy"))||{};
+      var L=[];
+      /* 入册申请：优先用渲染时绑在按钮上的姓名/学号。
+         云端拉回的记录可能没有 applyJoin/idcode 字段，反查不到会复制出“类型/谁/时间/状态”空壳 */
+      var jn=b.getAttribute("data-rcjoin");
+      if(jn==="1"||r.applyJoin){
+        var nm=b.getAttribute("data-rcname")||r.real||r.from||"";
+        var idc=b.getAttribute("data-rcid")||r.idcode||r.xuehao||"";
+        L.push(nm+"，"+idc);
+      }else{
+        L.push("类型："+(r.applyTask?"发布任务申请":r.rename?"改昵称":r.applyLeader?"申请当组长":r.createGroup?"申请建组":"申请"));
+        L.push("谁："+(r.from||r.to||r.person||""));
+        if(r.content||r.detail||r.group)L.push("内容："+(r.content||r.detail||r.group||""));
+      }
+      if(!(jn==="1"||r.applyJoin)){
+        L.push("时间："+(r.at||""));
+        L.push("状态："+(r.status==="passed"?"已通过":r.status==="rejected"?"已驳回":"待批复"));
+      }
+      cp(L.join("\n"));};});
     Array.prototype.forEach.call(v.querySelectorAll("[data-taskgrpcopy]"),function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();
       var id=b.getAttribute("data-taskgrpcopy");var r=findReqRec(id)||{};
       var box=document.getElementById("tkasg-"+id);if(!box)return;
@@ -4914,6 +5062,7 @@ function renderTabs(){var t=document.getElementById("tabs");t.innerHTML="";PAGES
       ?'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><path d="M10.5 10.5l8 8M15 15l2-2M17 17l2-2"/></svg>'
       :'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c0-6 0-9 4-12-4 .5-6 2.5-6 2.5S8.5 8 4 8c0 4 3 7 8 7z"/><path d="M12 20v-2.5"/></svg>';}}
 function render(id){cur=id;
+  try{window.__curPage=id;}catch(e){}
   try{autoCloseOverdue();}catch(e){}
   /* 邮箱跨浏览器同步交给 Cloud.live 实时订阅 + 20s 轮询（拉到数据会 softRefresh 刷新邮箱），
      不在 render 内主动拉取，避免 render("mail")→pull→render("mail") 死循环导致整页闪屏 */
@@ -5288,7 +5437,7 @@ function renderHomeRows(){ var st=refreshStats();
   rows.innerHTML="";
   PAGES.forEach(function(p){
     var mk='<span class="mk" data-mk="'+p.id+'"></span>';
-    var _gd=(st.total>0&&st.done>=st.total);if(p.id==="gate"&&_gd)em='<span class="em" title="全部已完成">全完成 ✓</span>';em=(p.id==="mail")?(function(){var _u=(window.__mailStat&&window.__mailStat.unread)||0;return '<span class="em'+( _u>0?' unread-on':'')+'" id="mailNRow">'+(_u>0?'未读':'已读')+'</span>';})():((p.id==="admin"&&!admin)?'<span class="em">口令</span>':'');
+    var _gd=(st.total>0&&st.done>=st.total);if(p.id==="gate"&&_gd)em='<span class="em" title="全部已完成">全完成 ✓</span>';em=(p.id==="mail")?'<span class="em" id="mailNRow"></span>':'';
     rows.appendChild(el('<div class="row" data-go="'+p.id+'"><span class="no">'+p.no+'</span><span class="tx">'+p.t+'</span><span class="face">'+face("home-"+p.id+"-"+rowFaceSeq)+'</span><span class="s">'+p.s+'</span><span class="rt">'+em+mk+'<span class="ar">»</span></span></div>'));
   });
 }
@@ -5353,7 +5502,10 @@ function softRefresh(force){
     if(__pullWarned)return;__pullWarned=true;
     /* 只有“以为连着云(window.SB 存在)”却读不到时才提示，纯离线/本机模式不打扰 */
     if(!window.SB)return;
-    var msg="云端读取被拒或为空"+(detail?("（"+detail+"）"):"")+"：换浏览器请用同一姓名+密码登录；若仍空白，多半是 RLS 未放开 anon 读取，去 Supabase 跑 anon_read 策略";
+    /* 普通模式读不到云端是正常的（本机数据照常显示），只有管理模式才需要云端全量数据，这时才提示 */
+    var __admin=false;try{__admin=!!(typeof admin!=="undefined"&&admin)||(function(){var a=getAcct();return !!(a&&(a.is_admin===true||a.pending===false&&a.is_admin===true));})();}catch(e){}
+    if(!__admin)return;
+    var msg="暂时没读到云端数据，先用本机内容显示"+(detail?("（"+detail+"）"):"")+"。需要云端数据时，请用管理员姓名+密码重新登录后再刷新；一直空白请联系管理员检查账号与权限。";
     console.warn("[cloud-read] "+tag,detail||"");
     try{toast(msg,"err");}catch(e){}
   }
@@ -5432,7 +5584,7 @@ function finish(txt){
 }
 };window.Cloud.live(function(){window.Cloud.pull().then(function(d){if(d&&d.people){PEOPLE=d.people;TASKS=d.tasks;SUBS=d.subs;if(d.profiles)setProfiles(d.profiles);try{mergePendingSubsIntoView();}catch(e){}try{if(d.reqs&&window.SihuoBridge.importReqs)d.reqs.forEach(function(r){window.SihuoBridge.importReqs(r);});}catch(e){}try{softRefresh();}catch(e){}}}).catch(function(){});});
   /* 申请列表兜底轮询：实时订阅不可用时也能自动更新，不用手动刷新 */
-  setInterval(function(){if(document.hidden||!window.Cloud||!window.Cloud.ready())return;window.Cloud.pull().then(function(d){if(!d||!d.people)return;try{(d.reqs||[]).forEach(function(r){window.SihuoBridge.importReqs&&window.SihuoBridge.importReqs(r);});}catch(e){}try{softRefresh();}catch(e){}}).catch(function(){});},45000);
+  __reg(function(){if(document.hidden||!window.Cloud||!window.Cloud.ready())return;window.Cloud.pull().then(function(d){if(!d||!d.people)return;try{(d.reqs||[]).forEach(function(r){window.SihuoBridge.importReqs&&window.SihuoBridge.importReqs(r);});}catch(e){}try{softRefresh();}catch(e){}}).catch(function(){});},45000,'pull');
 })();
 /* 首次交件前引导登录（不打断浏览） */
 setTimeout(function(){if(!getAcct()&&!LOCKED){loginGate(function(){render("gate");});}},1200);
@@ -5854,7 +6006,7 @@ window.SihuoAcct=(function(){
         b.style.display=(cloudSession&&a)?"flex":"none";
       },function(){ b.style.display="none"; });
     }
-    window.__acTick=tick;tick(); setInterval(tick,60000);
+    window.__acTick=tick;tick(); __reg(tick,60000,'admin');
     document.addEventListener('visibilitychange',function(){tick();});
     try{var c=sb();if(c&&c.auth&&c.auth.onAuthStateChange){c.auth.onAuthStateChange(function(){tick();});}}catch(e){}
   }
@@ -6001,14 +6153,15 @@ function paintDot(){
     for(var i=0;i<tabs.length;i++){
       var t=tabs[i],isMail=(t.getAttribute("data-go")==="mail");
       var d=t.querySelector(".__rbdot");
-      if(isMail&&pendingReplyCount()>0&&curPage()!=="mail"){if(!d){d=document.createElement("span");d.className="__rbdot";t.appendChild(d);}}
+      var rpn=0;try{rpn=(typeof computeMailBadge==="function")?(computeMailBadge().reply||0):pendingReplyCount();}catch(e){rpn=pendingReplyCount();}
+      if(isMail&&rpn>0&&curPage()!=="mail"){if(!d){d=document.createElement("span");d.className="__rbdot";t.appendChild(d);}}
       else if(d){d.remove();}
     }
   }catch(e){}
 }
 var _oldBadge=window.tabBadge;
 try{window.tabBadge=function(id){var r=_oldBadge?_oldBadge.apply(this,arguments):null;return r;};}catch(e){}
-setInterval(paintDot,4000);
+__reg(paintDot,4000,'ui');
 document.addEventListener("click",function(ev){try{if(ev.target.closest('[data-go="mail"]'))setTimeout(function(){markRepliesSeen();paintDot();},800);}catch(e){}},true);
 setTimeout(paintDot,1500);
 
@@ -6046,7 +6199,7 @@ function decorateNames(){
     }
   }catch(e){}
 }
-setInterval(function(){refreshTitles();decorateNames();},5000);
+__reg(function(){refreshTitles();decorateNames();},5000,'ui');
 setTimeout(refreshTitles,2000);
 
 /* ========== ④ 彩蛋：云朵连点 / 彩蛋指令 / 深夜月亮 ========== */
@@ -6073,7 +6226,7 @@ function moon(){
     }
   }catch(e){}
 }
-moon();setInterval(moon,600000);
+moon();__reg(moon,600000,'ui');
 
 /* ========== ⑤ 统计页：导出汇总长图（把当前勾选生成的图表拼成一张长图） ========== */
 function canvases(){
@@ -6157,7 +6310,7 @@ function injectLongBtn(){
     }
   }catch(e){}
 }
-setInterval(injectLongBtn,3000);setTimeout(injectLongBtn,1500);
+__reg(injectLongBtn,3000,'longBtn');setTimeout(injectLongBtn,1500);
 
 /* 页面任何重绘后都重新挂钩 */
 var mo=new MutationObserver(function(){decorateNames();injectLongBtn();paintDot();});
