@@ -3101,9 +3101,10 @@ function renderChart(id,type,labels,data,title){
       scales:{y:{beginAtZero:true,max:empty?1:undefined,ticks:{precision:0,font:{size:10},color:AXIS_TICK,callback:function(v){return empty?0:v;}},grid:{color:AXIS_GRID},border:{color:AXIS_LINE}},
               x:{ticks:{font:{size:10},color:AXIS_TICK,autoSkip:false,maxRotation:drawLabels.length>6?38:0,minRotation:0},grid:{display:false},border:{color:AXIS_LINE}}}}};
   }
-  try{ if(window.__chartInst&&window.__chartInst.id===id&&window.__chartInst.destroy){window.__chartInst.destroy();} }catch(e){}
+  try{ window.__chartInsts=window.__chartInsts||{}; if(window.__chartInsts[id]&&window.__chartInsts[id].destroy){window.__chartInsts[id].destroy();} }catch(e){}
   try{
-    window.__chartInst=new window.Chart(cv.getContext("2d"),cfg);
+    window.__chartInsts=window.__chartInsts||{};
+    window.__chartInst=window.__chartInsts[id]=new window.Chart(cv.getContext("2d"),cfg);
     var wrap=cv.parentNode;
     var oldTip=wrap&&wrap.querySelector(".chart-empty-tip");
     if(oldTip)oldTip.parentNode.removeChild(oldTip);
