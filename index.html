@@ -701,6 +701,12 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
           var d={people:(all[0].data||[]).map(norm.people),tasks:(all[1].data||[]).map(norm.tasks),
                  subs:(all[2].data||[]).map(norm.subs),reqs:(all[3].data||[]).map(norm.reqs),
                  profiles:(all[4].data||[]).map(norm.profiles)};
+          /* ★过滤墓碑：本机删过的信（id 或 _cloudId 在黑名单里）一律不进缓存，避免删了又被拉回 */
+          try{var _tb=(typeof window.__tombAll==="function")?window.__tombAll():[];
+            if(_tb&&_tb.length&&d.reqs&&d.reqs.length){
+              d.reqs=d.reqs.filter(function(r){if(!r)return true;var rid=String(r.id||""),rcid=r._cloudId?String(r._cloudId):"";return _tb.indexOf(rid)<0&&(rcid?_tb.indexOf(rcid)<0:true);});
+            }
+          }catch(_e){}
           try{var _pr=(all[4].data||[]).map(norm.profiles);if(_pr.length){
             var _by={};window.GROUPS.forEach(function(g){_by[g.name]={name:g.name,leaders:[],members:[]};});
             _pr.forEach(function(p){(p.groups||[]).forEach(function(gn){if(!_by[gn])_by[gn]={name:gn,leaders:[],members:[]};});});
@@ -2120,6 +2126,18 @@ window.SihuoSync={
 /* 同步状态条已按用户要求回退移除：改为“退出页面再进入即自动补传”（见上方 __sihuoFlush 守护：
    online/visibilitychange/focus 触发 flush + 60s 兜底）。用户实测“重进即传”在手机上最稳。 */
 
+/* ===== 已删除墓碑黑名单：删过的信永久不再被云端拉回 =====
+   背景：云端删除受 RLS/UUID 制约可能“没真删掉”，而 pull/实时/轮询会不断把云端行拉回覆盖本地。
+   这里记录本机删过的 id（本地短id + 云端UUID），pull 合并与邮箱列表一律过滤掉这些ID，
+   保证“删一次就不再现”，即使云端那行还在。 */
+var TOMB_KEY="sihuo_req_tombstones";
+function getTombstones(){try{var a=JSON.parse(localStorage.getItem(TOMB_KEY)||"[]");return Object.prototype.toString.call(a)==="[object Array]"?a:[];}catch(e){return[];}}
+function addTombstone(){var ids=[];for(var i=0;i<arguments.length;i++){var v=arguments[i];if(v&&String(v).length&&ids.indexOf(String(v))<0)ids.push(String(v));}
+  if(!ids.length)return;var t=getTombstones();ids.forEach(function(x){if(t.indexOf(x)<0)t.push(x);});
+  try{localStorage.setItem(TOMB_KEY,JSON.stringify(t.slice(-500)));}catch(e){}}
+window.__isTomb=function(id){if(!id)return false;var t=getTombstones(),s=String(id);return t.indexOf(s)>=0;};
+window.__tombAll=function(){return getTombstones();};
+
 function delReqRecord(id){
   if(!id)return;
   var _UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -2153,7 +2171,14 @@ function delReqRecord(id){
   /* 3) 云端真删：必须UUID（本地id形如r179…云端不认） */
   try{
     var du=cloudUuid||(_UUID.test(sid)?sid:"");
-    if(du&&window.Cloud&&window.Cloud.ready()&&window.Cloud.delReq){window.Cloud.delReq(du).catch(function(){});}
+    /* 无论云端删没删成功，先把 id 记进墓碑：哪怕云端因RLS删不掉，pull也拉不回来 */
+    try{addTombstone(sid,du);}catch(e){}
+    if(du&&window.Cloud&&window.Cloud.ready()&&window.Cloud.delReq){
+      window.Cloud.delReq(du).then(function(res){
+        /* res 为 "err:..." 说明云端没真删（多半是 RLS 无删除策略）。本机已靠墓碑隐藏，不影响体验 */
+        if(res&&String(res).indexOf("err:")===0){try{console.warn("[删除] 云端未删掉（本机已隐藏）:",res);}catch(e){}}
+      }).catch(function(){});
+    }
   }catch(e){}
   /* 4) 待补传队列里若还有这条，一并清掉，避免删了又被补传回去 */
   try{
@@ -3127,7 +3152,8 @@ function view(id){
       /* ★合并云端缓存里的申请：计数(myUnreadMsgs)读cloudCache.reqs，列表原本只读本地ReqStore，
          导致“共来信N封”与“申请(0)”对不上。这里把云端缓存的申请也并进来（按id去重），让列表与计数一致。 */
       try{var ccq=(typeof window.cloudCache==="function")?window.cloudCache():null;
-        if(ccq&&ccq.reqs&&ccq.reqs.length){ccq.reqs.forEach(function(r){if(!r||!r.id||_s[r.id])return;if(r.type==="feedback")return;var _dup=false;for(var _k in _s){if(_s[_k]&&r._cloudId&&String(r._cloudId)===String(_k)){_dup=true;break;}if(_s[_k]&&String(r.id)===String(_k)&&String(r.id).length>20){_dup=true;break;}}if(_dup)return;_s[r.id]=1;r.toMe=(admin||r.to===currentUser||r.to==="")&&r.from!==currentUser;var isMine=(r.from===currentUser);if(!r.toMe&&isMine)r.toMe=false;a.push(r);});}
+        if(ccq&&ccq.reqs&&ccq.reqs.length){ccq.reqs.forEach(function(r){if(!r||!r.id||_s[r.id])return;if(r.type==="feedback")return;
+        try{var _tb=(typeof window.__tombAll==="function")?window.__tombAll():[];if(_tb.length){var _rid=String(r.id||""),_rcid=r._cloudId?String(r._cloudId):"";if(_tb.indexOf(_rid)>=0||(_rcid&&_tb.indexOf(_rcid)>=0))return;}}catch(_e){}var _dup=false;for(var _k in _s){if(_s[_k]&&r._cloudId&&String(r._cloudId)===String(_k)){_dup=true;break;}if(_s[_k]&&String(r.id)===String(_k)&&String(r.id).length>20){_dup=true;break;}}if(_dup)return;_s[r.id]=1;r.toMe=(admin||r.to===currentUser||r.to==="")&&r.from!==currentUser;var isMine=(r.from===currentUser);if(!r.toMe&&isMine)r.toMe=false;a.push(r);});}
       }catch(_e){}
       a=a.filter(function(r){return r.type!=="feedback";});return a.sort(function(x,y){return String(y.at||"").localeCompare(String(x.at||""));});
 })();    var rejCard=(function(){
