@@ -794,6 +794,7 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
     setProfile:function(o){if(!window.SB)return Promise.resolve();var row={name:o.name,realname:o.real||"",pending:o.pending!==false,at:o.at||new Date().toISOString()};if(o.idcode!==undefined)row.idcode=o.idcode;if(o.contact!==undefined)row.contact=o.contact;if(o.user_id)row.user_id=o.user_id;return window.SB.from("profiles").upsert(row,{onConflict:"name"});},
     setContactInfo:function(n,idcode,contact){if(!window.SB)return Promise.resolve();var row={};if(idcode!==undefined)row.idcode=idcode;if(contact!==undefined)row.contact=contact;if(!Object.keys(row).length)return Promise.resolve();try{return Promise.resolve(window.SB.from("profiles").update(row).eq("name",n));}catch(e){return Promise.reject(e);}},
     approveProfile:function(real){if(!window.SB)return Promise.resolve();return window.SB.from("profiles").update({pending:false}).eq("realname",real);},
+  reviewJoin:function(reqId,approve,pw){if(!window.SB)return Promise.resolve({data:{ok:false,reason:"no_sb"}});return window.SB.rpc("admin_review_request",{p_req_id:Number(reqId),p_approve:!!approve,p_password:pw||null});},
     approveProfileByName:function(n){if(!window.SB)return Promise.resolve();return window.SB.from("profiles").update({pending:false}).eq("name",n);},
     inActiveRoster:function(name,real){if(!window.SB)return Promise.resolve(false);var names=[];if(name)names.push(name);if(real&&real!==name)names.push(real);if(!names.length)return Promise.resolve(false);return window.SB.from("people").select("name,active").eq("active",true).then(function(r){var rows=r.data||[];return rows.some(function(x){return names.indexOf(x.name)>=0;});}).catch(function(){return false;});},
     requireRelogin:function(n){if(!window.SB)return Promise.resolve();return window.SB.from("profiles").update({must_login:true}).eq("name",n);},
@@ -842,7 +843,7 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
       });
     },
     addReq:function(r){if(window.SB){var rid=String(r.id||("r"+Date.now()+Math.floor(Math.random()*90+10)));var row={id:rid,name:r.from||r.name||"",realname:r.real||r.realname||"",task:r.task||"",person:r.person||"",status:(r.status||"pending"),read_by_applicant:(r.resultSeen===true),data:r};return window.SB.from("applies").upsert(row,{onConflict:"id"}).then(function(res){if(res&&res.error){var m=(res.error.message||"")+"";if(/column .*data.*|schema cache|PGRST204|42703/.test(m)){var slim={id:rid,name:r.from||r.name||"",realname:r.real||r.realname||"",task:r.task||"",person:r.person||"",status:(r.status||"pending"),read_by_applicant:(r.resultSeen===true)};return window.SB.from("applies").upsert(slim,{onConflict:"id"}).then(function(r2){return (r2&&r2.error)?{err:r2.error}:r2;});}return {err:res.error};}return res;});}return Promise.resolve();},
-    setReq:function(id,st){if(window.SB)return window.SB.from("applies").update({status:st,read_by_applicant:false}).eq("id",id);return Promise.resolve();},
+    setReq:function(id,st){if(window.SB)return window.SB.from("applies").update({status:st,read_by_applicant:false}).eq("id",id).select("id");return Promise.resolve({data:[{id:id}],error:null});},
     /* 提交记录：追加式流水，不覆盖、不过期、不限量。云端表缺失时由调用方降级本机 */
     addRecord:function(r){if(!window.SB)return Promise.resolve(false);return window.SB.from("submit_logs").insert({name:r.name||"",task:r.task||"",content:r.content||"",person:r.person||"",kind:r.kind||"submit",files:r.files||[],at:r.at||new Date().toISOString()}).then(function(res){return !(res&&res.error);}).catch(function(){return false;});},
     listRecords:function(){if(!window.SB)return Promise.resolve(null);return window.SB.from("submit_logs").select("*").order("at",{ascending:false}).then(function(res){if(res&&res.error)return null;return (res.data||[]).map(function(x){return{id:String(x.id),name:x.name||"",task:x.task||"",content:x.content||"",person:x.person||"",kind:x.kind||"submit",files:x.files||[],at:x.at||null};});}).catch(function(){return null;});},
@@ -1116,7 +1117,43 @@ window.SIHUO_ADMIN_2FA_REQUIRED=false;
         return Promise.resolve({err:{message:"任务已停发，不能交件"}});
       }
     }catch(e){}
-    PEOPLE=PEOPLE;if(window.SB){writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});return Cloud.addSub(s).then(function(r){if(r&&r.err){var e=r.err,code=(e&&(e.code||e.status))?("["+(e.code||e.status)+"] "):"";var msg=(e&&e.message)?e.message:"写入被拒";console.warn("addSub 写入被拒",e);try{toast("已存本机，云端待同步（联网后自动补传）："+code+msg,"err");}catch(_){}return {err:r.err};}SUBS=SUBS.concat([s]);writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});return Cloud.pull().then(function(d){if(d&&d.subs&&d.subs.length){PEOPLE=d.people||PEOPLE;TASKS=(d.tasks&&d.tasks.length)?d.tasks:TASKS;SUBS=d.subs;}return {ok:true};});}).catch(function(e){console.warn("cloud addSub",e);return {err:e};});}SUBS=SUBS.concat([s]);return Promise.resolve({ok:true});};
+    PEOPLE=PEOPLE;if(window.SB){writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});return Cloud.addSub(s).then(function(r){if(r&&r.err){var e=r.err,code=(e&&(e.code||e.status))?("["+(e.code||e.status)+"] "):"";var msg=(window.ErrCode?ErrCode.userMsg(e):"提交失败（E_UNKNOWN）");console.warn("addSub 写入被拒",e);try{toast("已存本机，云端待同步（联网后自动补传）"+(window.ErrCode?ErrCode.userMsg(e):"（E_UNKNOWN）"),"err");}catch(_){}return {err:r.err};}SUBS=SUBS.concat([s]);writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});return Cloud.pull().then(function(d){if(d&&d.subs&&d.subs.length){PEOPLE=d.people||PEOPLE;TASKS=(d.tasks&&d.tasks.length)?d.tasks:TASKS;SUBS=d.subs;}return {ok:true};});}).catch(function(e){console.warn("cloud addSub",e);return {err:e};});}SUBS=SUBS.concat([s]);return Promise.resolve({ok:true});};
+})();
+</script>
+<script>
+/* ===== 统一错误码脱敏模块（ErrCode）=====
+   目的：面向用户的提示只出现「错误码 + 友好话术」，绝不暴露技术栈
+   （不出现 Supabase / RLS / anon / JWT / HTTP / 表名 / 列名 / 桶名 / 签名链接 等）。
+   真实技术细节只写入 console（开发者可见），界面只给错误码。 */
+window.ErrCode=(function(){
+  // 规则：按优先级从上到下匹配，命中即返回错误码
+  var RULES=[
+    {re:/Failed to fetch|NetworkError|load failed|network|ERR_CONNECTION|超时|timeout|abort/i, code:"E_NET",   msg:"网络不给力，稍后再试"},
+    {re:/Invalid key|非法字符|invalid.*filename|ENAMETOOLONG/i,                                  code:"E_NAME",  msg:"名字/文件名不合规，换个简单的试试"},
+    {re:/payload too large|413|too large|quota|exceed|storage quota/i,                            code:"E_SIZE",  msg:"内容或附件太大，精简后再试"},
+    {re:/rate limit|429|too many|频繁/i,                                                          code:"E_RATE",  msg:"操作太频繁，歇一下再试"},
+    {re:/row-level security|42501|permission denied|not allowed|access denied|403/i,             code:"E_AUTH",  msg:"没有权限做这个操作"},
+    {re:/401|jwt|invalid api key|unauthorized|not authenticated|session.*expired|token/i,         code:"E_LOGIN", msg:"登录状态失效，请重新登录"},
+    {re:/bucket.*not found|not ?exist|404|未找到|no such/i,                                       code:"E_NORES", msg:"云端资源暂不可用"},
+    {re:/duplicate|unique|already exists|409|重复|已存在/i,                                       code:"E_DUP",   msg:"已经存在，不用重复操作"},
+    {re:/column|relation|SQL|syntax|syntaxerror|500|internal/i,                                   code:"E_SERVER",msg:"服务开小差了，稍后再试"}
+  ];
+  function classify(raw){
+    var s=String((raw&&(raw.message||raw.error_description||raw.error||raw.hint||raw.details||raw.status))||raw||"");
+    for(var i=0;i<RULES.length;i++){ if(RULES[i].re.test(s)) return RULES[i]; }
+    return null;
+  }
+  // 返回 {code,msg}；detail 里存技术原文（仅供 console）
+  function of(raw){
+    var r=classify(raw);
+    if(r) return {code:r.code,msg:r.msg,detail:String(raw&&(raw.message||raw.error)||raw||"")};
+    return {code:"E_UNKNOWN",msg:"出了点小问题，稍后再试",detail:String(raw&&(raw.message||raw.error)||raw||"")};
+  }
+  // 给用户看的短提示：「话术（CODE）」
+  function userMsg(raw){ var o=of(raw); return o.msg+"（"+o.code+"）"; }
+  // 记录技术细节到 console，不进界面
+  function log(tag,raw){ try{ var o=of(raw); console.warn("[ERR "+o.code+"] "+(tag||""), o.detail||raw); }catch(e){} }
+  return {of:of,userMsg:userMsg,log:log,classify:classify};
 })();
 </script>
 </head>
@@ -2059,7 +2096,7 @@ window.SihuoSync={
     };
     return attempt(retry||0);
   },
-  _warn:function(msg,detail){try{toast(msg+(detail?"（"+String(detail).slice(0,40)+"）":"")+" · 可点“云端自检→补传”","err");}catch(e){}},
+  _warn:function(msg,detail){try{if(detail)window.ErrCode&&window.ErrCode.log("提示",detail);toast(msg+" · 可点“云端自检→补传”","err");}catch(e){}},
   /* ===== 一键补传：把本机 localStorage 里的申请/反馈/交件推上云 ===== */
   /* ★列白名单：拉取云端表真实列名并缓存，插入前只保留云端存在的列，
      自动踢掉本机多出来的字段（如 read_by_applicant / data），
@@ -2088,13 +2125,13 @@ window.SihuoSync={
   },
   pushAll:function(){
     var self=this,rep={reqTotal:0,reqOk:0,reqFail:0,logTotal:0,logOk:0,logFail:0,subTotal:0,subOk:0,subFail:0,errs:[]};
-    if(!(window.SB&&window.SB.from)){return Promise.resolve({ok:false,msg:"Supabase 未连接",rep:rep});}
+    if(!(window.SB&&window.SB.from)){return Promise.resolve({ok:false,msg:"云端未连接（E_NORES）",rep:rep});}
     /* ★先判断登录态：游客(anon)写权限已删，没登录就别空跑全失败，直接友好提示。
        数据仍安全留在 localStorage 队列里，登录后可再补传。 */
     return self.hasSession().then(function(authed){
     if(!authed){
       return {ok:false,needLogin:true,
-        msg:"尚未登录云端：数据已安全存在本机，请先「云端登录 / 学生登录」后再补传（游客身份无法写入云端）",
+        msg:"尚未登录云端：数据已安全存在本机，请先「云端登录 / 学生登录」后再补传（E_LOGIN）",
         rep:rep};
     }
     var reqs=[];try{reqs=ReqStore.all()||[];}catch(e){}
@@ -2153,7 +2190,7 @@ window.SihuoSync={
               /* 序列权限问题：前端无解，需服务端 grant。只算一次失败+一条原因，不逐条刷屏 */
               if(/permission denied for sequence/i.test(m)){
                 rep.logFail++;
-                if(!_seqWarned){_seqWarned=true;rep.errs.push("交件流水：序列 submit_logs_id_seq 无权限（需在服务端执行一次 GRANT，见修复SQL）");}
+                if(!_seqWarned){_seqWarned=true;rep.errs.push({message:"交件流水写入权限不足（E_AUTH）"});try{window.ErrCode&&window.ErrCode.log("补传-流水",m);}catch(_){}}
                 return;
               }
               throw res.error;
@@ -2178,13 +2215,13 @@ window.SihuoSync={
     return chain.then(function(){
       try{if(okQids.length){var remain=self.allSubs().filter(function(x){return okQids.indexOf(x.__qid)<0;});self.saveSubs(remain);}}catch(e){}
       var msg="补传完成\n  申请/反馈 "+rep.reqOk+"/"+rep.reqTotal+" 成功"+(rep.reqFail?("，"+rep.reqFail+" 失败"):"")+"\n  交件流水 "+rep.logOk+"/"+rep.logTotal+" 成功"+(rep.logFail?("，"+rep.logFail+" 失败"):"")+(rep.subTotal?("\n  交件记录 "+rep.subOk+"/"+rep.subTotal+" 成功"+(rep.subFail?("，"+rep.subFail+" 失败"):"")):"");
-      /* ★把真实失败原因暴露到弹窗（手机可见，不再只显示“N失败”）。取前6条、每条截断 */
+      /* 失败原因只显示错误码，技术细节进 console，不暴露技术栈 */
       try{
         if(rep.errs&&rep.errs.length){
-          var _u=[];for(var _i=0;_i<rep.errs.length;_i++){if(_u.indexOf(rep.errs[_i])<0)_u.push(rep.errs[_i]);}
-          msg+="\n\n—— 失败原因 ——\n"
-             + _u.slice(0,6).map(function(s){return String(s).slice(0,120);}).join("\n");
-          msg+="\n\n（把上面原因截图发我，就能对症修）";
+          var _u=[];for(var _i=0;_i<rep.errs.length;_i++){var _c=(window.ErrCode?window.ErrCode.of(rep.errs[_i]):{code:"E_UNKNOWN"});if(_u.indexOf(_c.code)<0)_u.push(_c.code);}
+          try{rep.errs.forEach(function(e){window.ErrCode&&window.ErrCode.log("补传",e);});}catch(_){}
+          msg+="\n\n失败类型："+_u.slice(0,6).join("、");
+          msg+="\n\n（把错误码截图发管理员即可）";
         }
       }catch(_e){}
       return {ok:(rep.reqFail===0&&rep.logFail===0&&rep.subFail===0),msg:msg,rep:rep};
@@ -2324,7 +2361,41 @@ window.SihuoBridge={
   sendRequest:function(r){return ReqStore.add(r);},
   replyRequest:function(id,st){ReqStore.set(id,st);},
   onSync:function(cb){window.__reqSync=cb;},
-  importReqs:function(r){if(!r||!r.id)return;var l=this.all(),hit=false;for(var i=0;i<l.length;i++){if(String(l[i].id)===String(r.id)){var was=l[i].status||"pending",now=r.status||"pending",seen=l[i].resultSeen,ra=l[i].readAt,rp=l[i].replies;if(now!==was&&now!=="pending")seen=false;l[i]=Object.assign({},l[i],r,{status:now,resultSeen:seen,readAt:r.readAt||ra,replies:(r.replies&&r.replies.length)?r.replies:rp});hit=true;break;}}if(!hit){if(r.status&&r.status!=="pending")r.resultSeen=false;l.push(r);}this.save(l);}
+  importReqs:function(r){if(!r||!r.id)return;var l=this.all(),hit=false;for(var i=0;i<l.length;i++){if(String(l[i].id)===String(r.id)||(r._cloudId&&String(l[i]._cloudId||"")===String(r._cloudId))||(l[i]._cloudId&&String(l[i]._cloudId)===String(r.id))){var was=l[i].status||"pending",now=r.status||"pending",seen=l[i].resultSeen,ra=l[i].readAt,rp=l[i].replies;if(now!==was&&now!=="pending")seen=false;l[i]=Object.assign({},l[i],r,{id:String(l[i].id),status:now,resultSeen:seen,readAt:r.readAt||ra,replies:(r.replies&&r.replies.length)?r.replies:rp});if(String(l[i].id)!==String(r.id)&&/^[0-9a-fA-F-]{36}$/.test(String(r.id)))l[i]._cloudId=String(r.id);hit=true;break;}}
+    /* ★内容去重：本机先建(id=r…)、云端回拉是另一套UUID，同一条会显示两次。
+       按 谁发起+对谁+任务+类型+时间(±10分钟) 判定为同一条，让本机记录吸收云端id，不再重复压入 */
+    if(!hit){var now2=r.status||"pending";for(var j=0;j<l.length;j++){var x=l[j];if(!x||x._cidSkip)continue;
+      if(String(x.from||"")!==String(r.from||""))continue;
+      if(String(x.person||x.to||"")!==String(r.person||r.to||""))continue;
+      if(String(x.task||"")!==String(r.task||""))continue;
+      if(String(x.type||"")!==String(r.type||""))continue;
+      var t1=new Date(x.at||x.created_at||0).getTime()||0,t2=new Date(r.at||r.created_at||0).getTime()||0;
+      if(t1&&t2&&Math.abs(t1-t2)>10*60*1000)continue;
+      var seen2=x.resultSeen,ra2=x.readAt,rp2=x.replies;
+      if(now2!=="pending")seen2=false;
+      l[j]=Object.assign({},x,r,{id:String(x.id),_cloudId:(/^[0-9a-fA-F-]{36}$/.test(String(r.id))?String(r.id):x._cloudId||""),status:now2,resultSeen:seen2,readAt:r.readAt||ra2,replies:(r.replies&&r.replies.length)?r.replies:rp2});
+      hit=true;break;}}
+    if(!hit){if(r.status&&r.status!=="pending")r.resultSeen=false;l.push(r);}this.save(l);setTimeout(function(){try{ReqStore.sweepMine();}catch(e){}},800);}
+  ,sweepMine:function(){
+    /* ★已处理(passed/rejected)且本人已看过结果的申请：删云端+删本机，避免申请记录越堆越多。
+       只清“我发出的”，管理员收到的申请不动，保留审批历史。 */
+    try{
+      var me=currentUser;if(!me)return;
+      var l=this.all(),keep=[],del=[];
+      l.forEach(function(r){
+        var st=r.status||"pending";
+        if(st!=="pending"&&r.resultSeen===true&&String(r.from||"")===String(me))del.push(r);else keep.push(r);
+      });
+      if(!del.length)return;
+      this.save(keep);
+      var UUID=/^[0-9a-fA-F-]{36}$/i;
+      del.forEach(function(r){
+        var id=String(r.id||""),cid=String(r._cloudId||"");
+        if(UUID.test(id)&&window.Cloud&&Cloud.delReq)Cloud.delReq(id).catch(function(){});
+        if(cid&&cid!==id&&window.Cloud&&Cloud.delReq)Cloud.delReq(cid).catch(function(){});
+      });
+    }catch(e){}
+  }
 };
 function reqOf(task){var l=ReqStore.list({mine:true});for(var i=0;i<l.length;i++){if(l[i].task===task)return l[i];}return null;}
 function reqOfPerson(name){var l=ReqStore.list({mine:true});for(var i=0;i<l.length;i++){if(l[i].person===name||l[i].to===name)return l[i];}return null;}
@@ -2370,7 +2441,12 @@ function handleReqReply(rid,st){
   ReqStore.set(rid,st);
   /* 云端改状态要用真实UUID：本地id(r179..)云端uuid列不认，取 _cloudId 或本身已是UUID的id */
   var cloudId=(rq&&rq._cloudId&&_UUIDre.test(String(rq._cloudId)))?String(rq._cloudId):(_UUIDre.test(_sid)?_sid:"");
-  if(window.Cloud&&window.Cloud.ready()&&window.Cloud.setReq&&cloudId){try{var _pr=window.Cloud.setReq(cloudId,st==="passed"?"passed":"rejected");if(_pr&&typeof _pr.catch==="function")_pr.catch(function(){});}catch(_e){}}
+  var _hasCloud=!!(window.Cloud&&window.Cloud.ready()&&window.Cloud.setReq&&cloudId);
+  var _successMsg="",_settled=false;
+  function _applyCache(v){try{var _c=(typeof window.cloudCache==="function")?window.cloudCache():null;if(_c&&_c.reqs){_c.reqs.forEach(function(x){if(x&&(String(x.id)===_sid||String(x.id)===cloudId)){x.status=v;x.resultSeen=false;}});}}catch(_e){}}
+  function _succeed(){if(_settled)return;_settled=true;_applyCache(st==="passed"?"passed":"rejected");if(_successMsg){try{toast(_successMsg,"ok");}catch(_){}}try{(typeof render==="function")&&render("mail");}catch(_){}try{(typeof updateBadges==="function")&&updateBadges();}catch(_){}}
+  function _fail(e){if(_settled)return;_settled=true;try{ReqStore.set(rid,"pending");}catch(_){};_applyCache("pending");try{toast((st==="passed"?"通过":"驳回")+"没同步到云端（"+(window.ErrCode?window.ErrCode.of(e).code:"E_UNKNOWN")+"），已撤回本地显示，请检查网络/权限后重试","err");}catch(_){}try{(typeof render==="function")&&render("mail");}catch(_){}}
+  if(_hasCloud){try{var _pr=window.Cloud.setReq(cloudId,st==="passed"?"passed":"rejected");if(_pr&&typeof _pr.then==="function"){_pr.then(function(r){var err=(r&&r.error)?r.error:null;var rows=(r&&r.data)?(Array.isArray(r.data)?r.data.length:(r.data.id?1:0)):0;if(err)throw err;if(rows===0){var _e2=new Error("no row affected (RLS or not found)");_e2.code="E_AUTH";throw _e2;}_succeed();})["catch"](function(e){_fail(e);});}else{_succeed();}}catch(_e){_succeed();}}
   /* 同步云端缓存状态，避免重绘后被再次并入显示“待批复” */
   try{var _cc=(typeof window.cloudCache==="function")?window.cloudCache():null;if(_cc&&_cc.reqs){_cc.reqs.forEach(function(x){if(x&&(String(x.id)===_sid||String(x.id)===cloudId)){x.status=(st==="passed"?"passed":"rejected");x.resultSeen=false;}});}}catch(_e){}
   /* 组长审批入组申请：同意则把申请人加进该组；无论同意/拒绝都回执一封给管理员 */
@@ -2411,19 +2487,59 @@ function handleReqReply(rid,st){
     }
     addApprovedLocal(rq.real||rq.from);
     if(rq.from&&rq.from!==(rq.real||rq.from))addApprovedLocal(rq.from); /* 昵称与真实姓名都放行，避免登录按昵称查仍判待审核 */
-    if(window.Cloud&&window.Cloud.ready()&&window.Cloud.approveProfile){
-      window.Cloud.approveProfile(rq.real||rq.from).catch(function(){});
+    /* 审批通过=仅标记入册；建号统一在工具箱做（此处不建号、不给密码） */
+    if(window.Cloud&&window.Cloud.ready()&&window.Cloud.reviewJoin&&cloudId){
+      window.Cloud.reviewJoin(cloudId,true,null).then(function(res){
+        var d=(res&&res.data)?res.data:res;
+        if(d&&d.ok){
+          try{toast("已通过入册 ✓ 请到「工具箱→批量建号」为该成员建账号","ok");}catch(_){}
+        }else{
+          var rs=(d&&d.reason)||"unknown";
+          try{toast("已本地通过，但云端标记失败（"+rs+"）","err");}catch(_){}
+        }
+      }).catch(function(){try{toast("已本地通过，云端标记调用失败","err");}catch(_){}});
+    }else{
+      if(window.Cloud&&window.Cloud.ready()&&window.Cloud.approveProfile){
+        window.Cloud.approveProfile(rq.real||rq.from).catch(function(){});
+      }
+      _successMsg=(rq.real||rq.from)+" 已通过入册，可登录交件 ✓";
     }
-    toast((rq.real||rq.from)+" 已通过入册，可登录交件 ✓");
   }else if(st==="passed"){
-    toast("已通过，对方可查看 ✓");
+    _successMsg="已通过，对方可查看 ✓";
   }else{
-    toast("已驳回");
+    _successMsg="已驳回";
   }
   window.__reqBoxOpen=true;
-  render("mail");
+  if(_hasCloud){ /* 成功提示等云端确认后由 _succeed 弹；失败由 _fail 撤回并提示。此处不弹，避免假成功 */ }
+  else{ if(_successMsg){try{toast(_successMsg,"ok");}catch(_){}} try{render("mail");}catch(_){} }
 }
 function ownerOf(t){return (t&&t.owner)||"张厚露";}
+/* 审批通过建号后，弹窗展示初始密码供管理员复制转发 */
+function _showPwModal(name,email,pw){
+  try{
+    var old=document.getElementById("pwModal");if(old)old.remove();
+    var mask=el('<div class="modal" id="pwModal" style="position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px">'
+      +'<div style="max-width:360px;width:100%;background:var(--card,#1e2a24);border:1px solid var(--line);border-radius:14px;padding:16px">'
+      +'<div style="font-size:15px;font-weight:700;margin-bottom:10px">✓ 已建号，请把初始密码转发给本人</div>'
+      +'<div style="font-size:12px;line-height:2;word-break:break-all">'
+      +'<div><span style="color:var(--muted)">姓名：</span>'+esc(name||"")+'</div>'
+      +'<div><span style="color:var(--muted)">账号：</span>'+esc(email||"")+'</div>'
+      +'<div><span style="color:var(--muted)">初始密码：</span><b class="mono" style="font-size:14px;letter-spacing:1px">'+esc(pw||"")+'</b></div>'
+      +'</div>'
+      +'<div style="display:flex;gap:8px;margin-top:12px">'
+      +'<span class="btn s p" id="pwCopy" style="flex:1;text-align:center">⧉ 复制账号+密码</span>'
+      +'<span class="btn s g" id="pwClose" style="flex:1;text-align:center">关闭</span>'
+      +'</div></div></div>');
+    document.body.appendChild(mask);
+    mask.querySelector("#pwCopy").onclick=function(){
+      var t="姓名："+(name||"")+"\n账号："+(email||"")+"\n初始密码："+(pw||"");
+      var done=function(){try{toast("已复制，去转发 ✓","ok");}catch(_){}};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){});}
+      else{try{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();done();}catch(_){}}
+    };
+    mask.querySelector("#pwClose").onclick=function(){mask.remove();};
+  }catch(e){}
+}
 function openChartModal(){
   var mask=document.getElementById("chartModal");
   if(!mask){mask=el('<div class="modal" id="chartModal"><div class="md" style="max-width:540px;width:100%"><div class="md-h"><span>(•‿•) 图表预览</span><span class="btn s" data-mdclose="1">关闭 ✕</span></div><div class="md-b" id="chartModalBody"></div></div></div>');document.body.appendChild(mask);}
@@ -2780,42 +2896,34 @@ window.__EXPORT_HOOKS__=window.__EXPORT_HOOKS__||{
   }
 };
 window.__explainError=function(e){
+  try{window.ErrCode&&window.ErrCode.log("导出",e);}catch(_){}
   var _m=((e&&e.message)||"")+"";
-  if(/Invalid key|InvalidKey/i.test(_m))return "文件名含中文等非法字符（Supabase 不允许），已自动转复制模式";
-  if(!e)return "未知错误";
-  var raw=String(e.message||e.error_description||e.error||e.hint||e.details||e.status||e);
-  var st=e.status||e.statusCode||"";
-  if(/Failed to fetch|NetworkError|load failed/i.test(raw))return "网络不通或无法连上 Supabase（检查网络/域名是否被拦）";
-  if(/bucket.*not.*found|not.?exist|404/i.test(raw)||st===404)return "exports 桶不存在：请在 Supabase → Storage → Files 新建名为 exports 的桶";
-  if(/row-level security|42501|permission denied/i.test(raw))return "权限策略未配置（RLS）：请给 exports 桶加 INSERT / SELECT 两条 Policy";
-  if(/403|access denied|not allowed/i.test(raw)||st===403)return "没有上传权限（403）：anon 角色缺少 exports 桶的 insert 策略";
-  if(/401|jwt|invalid api key|unauthorized/i.test(raw)||st===401)return "密钥无效或已轮换（401）：到 Settings → API 重新复制 anon key 填入 SB_CONFIG";
-  if(/payload too large|413|exceed/i.test(raw))return "文件过大或超出 Storage 限制";
-  if(/rate limit|429/i.test(raw))return "请求过于频繁（429），稍后再试";
-  if(/storage quota|quota/i.test(raw))return "Supabase 存储配额已用尽，去后台清理或升级";
-  return raw.slice(0,120)+(st?("（HTTP "+st+")"):"");
+  if(/Invalid key|InvalidKey/i.test(_m))return (window.ErrCode?window.ErrCode.userMsg({message:"Invalid key"}):"名字不合规").replace(/（.*）/,"")+"（E_NAME），已转复制模式";
+  if(!e)return "出了点小问题（E_UNKNOWN）";
+  return window.ErrCode?window.ErrCode.userMsg(e):"出了点小问题（E_UNKNOWN）";
 };
 // 自检：依次检查 配置 → 连网 → 桶存在 → 上传权限，返回问题数组（空数组=全通过）
 window.__exportSelfCheck=function(){
   var out=[],cfg=window.SB_CONFIG||{},SB=window.SB;
-  if(!cfg.url||!cfg.anonKey)out.push("SB_CONFIG 未配置 url/anonKey");
-  if(!SB)out.push("Supabase 客户端未初始化");
+  try{window.ErrCode&&window.ErrCode.log("自检","selfcheck invoked");}catch(_){}
+  if(!cfg.url||!cfg.anonKey)out.push("云端未配置（E_CONF）");
+  if(!SB)out.push("云端服务未就绪（E_NORES）");
   return fetch((cfg.url||"")+"/storage/v1/bucket",{headers:{apikey:cfg.anonKey||""}})
     .then(function(r){
-      if(!r.ok)out.push("连通性异常：HTTP "+r.status+"（密钥或项目地址有问题）");
+      if(!r.ok)out.push("云端连接异常（"+(window.ErrCode?window.ErrCode.userMsg({status:r.status}):"E_NET")+"）");
       if(!SB)return out;
       return SB.storage.listBuckets().then(function(res){
-        if(res.error)out.push("列举桶失败："+window.__explainError(res.error));
+        if(res.error)out.push("读取云空间失败："+window.__explainError(res.error));
         else if(!res.data.some(function(b){return b.name==="exports";}))
-          out.push("未找到 exports 桶，现有桶："+res.data.map(function(b){return b.name;}).join("/")||"（空）");
-        else out.push("✓ exports 桶存在");
+          out.push("云端导出空间暂不可用（E_NORES）");
+        else out.push("✓ 云端导出空间正常");
       });
     })
-    .catch(function(e){out.push("连不上 Supabase："+window.__explainError(e));})
+    .catch(function(e){out.push("连不上云端："+window.__explainError(e));})
     .then(function(){
       if(SB)return SB.storage.from("exports").list("",{limit:1}).then(function(r){
-        if(r.error)out.push("exports 读取权限异常："+window.__explainError(r.error));
-        else out.push("✓ exports 可读（签名链接可用）");
+        if(r.error)out.push("云端读取权限异常："+window.__explainError(r.error));
+        else out.push("✓ 云端可正常读写");
       });
     })
     .then(function(){return out;});
@@ -2823,13 +2931,13 @@ window.__exportSelfCheck=function(){
 function __uploadAndOpen(filename,csv){
   var H=window.__EXPORT_HOOKS__,SB=window.SB;
   if(!SB){
-    var r=H.onFail(new Error("Supabase 客户端未初始化"),{filename:filename,csv:csv});
-    if(window.toast)toast("云端不可用，已转复制模式（"+r+"）","err");
+    var r=H.onFail(new Error("云端服务未就绪"),{filename:filename,csv:csv});
+    if(window.toast)toast("云端暂不可用，已转复制模式","err");
     return;
   }
   var sec=window.__EXPORT_EXPIRE_SEC||60;
   H.onStart({filename:filename,size:csv.length,expireSec:sec});
-  if(window.toast)toast("① 正在连接 Supabase…","busy");
+  if(window.toast)toast("① 正在连接云端…","busy");
   var who=String(currentUser||"u").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7e]/g,"_").replace(/[^A-Za-z0-9_.\-',!*&$@=;:+?() ]/g,"_").replace(/\s+/g,"_").replace(/_{2,}/g,"_").replace(/^_|_$/g,"").slice(0,60)||"u";
   var path="exports/"+who+"_"+Date.now()+"_"+Math.random().toString(36).slice(2,7)+".csv";
   H.onStep("upload",path);
@@ -2837,12 +2945,12 @@ function __uploadAndOpen(filename,csv){
   .then(function(res){
     if(res.error)throw res.error;
     H.onStep("uploaded",res.path||path);
-    if(window.toast)toast("② 已上传，正在生成 "+sec+" 秒签名链接…","busy");
+    if(window.toast)toast("② 已上传，正在生成下载链接…","busy");
     return SB.storage.from("exports").createSignedUrl(path,sec).then(function(u){
       if(u&&u.error)throw u.error;
       // 兼容新版 {data:{signedUrl}} 与旧版 {signedUrl} 两种返回结构
       var url=(u&&u.signedUrl)||(u&&u.data&&u.data.signedUrl)||(typeof u==="string"?u:"");
-      if(!url)throw new Error("签名链接为空：createSignedUrl 返回结构异常");
+      if(!url)throw new Error("下载链接生成失败（E_NORES）");
       H.onStep("signed",url);
       return url;
     });
@@ -3380,7 +3488,7 @@ h='<div class="hero" style="background:linear-gradient(135deg,var(--hero-mail-a)
             else rows.push(['内容',r.content||r.detail||r.real||r.group||"—"]);
             rows.push(['时间',String(r.at||"")],['状态',st]);
             var body='<div style="font-size:12px;line-height:1.9">'+rows.map(function(kv){return '<div style="display:flex;gap:8px;border-bottom:1px dashed var(--line)"><span style="color:var(--muted);min-width:44px">'+kv[0]+'</span><span style="flex:1;min-width:0;word-break:break-all">'+esc(String(kv[1]||""))+'</span></div>';}).join("")+'</div>';
-            body+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="btn s" data-reqcopy="'+esc(r.id)+'" data-rcjoin="'+(r.applyJoin?"1":"")+'" data-rcname="'+esc(r.real||r.from||"")+'" data-rcid="'+esc(r.idcode||r.xuehao||"")+'">复制内容</span></div>';
+            if(r.applyJoin)body+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="btn s" data-reqcopy="'+esc(r.id)+'" data-rcjoin="1" data-rcname="'+esc(r.real||r.from||"")+'" data-rcid="'+esc(r.idcode||r.xuehao||"")+'">复制内容</span></div>';
             if(toMeR&&r.status==="pending")body+='<div style="display:flex;gap:8px;margin-top:8px"><span class="btn s" data-reqpass="'+esc(r.id)+'">通过</span><span class="btn s g" data-reqrej="'+esc(r.id)+'">驳回</span></div>';
             return '<div style="margin-top:6px">'+body+'</div>';
           })():'')+
@@ -3712,7 +3820,7 @@ function openManage(id){
             window.Cloud.setPersonActive(id,false).then(function(r){
               if(r&&r.error)throw r.error;
               if(window.Cloud.pull)return window.Cloud.pull().then(function(d){if(d&&d.people){PEOPLE=d.people;TASKS=d.tasks||TASKS;SUBS=d.subs||SUBS;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e){}try{mergePendingSubsIntoView();}catch(e){}try{render("list");}catch(e){}}});
-            }).catch(function(e){PEOPLE=prev;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e2){}try{render("list");}catch(e3){}try{toast("移出失败："+((e&&e.message)||e)+"（需管理员先登录）","err");}catch(e4){}});
+            }).catch(function(e){PEOPLE=prev;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e2){}try{render("list");}catch(e3){}try{toast("移出失败（"+ErrCode.of(e).code+"）（需管理员先登录）","err");}catch(e4){}});
           }
         }});
     });
@@ -3737,7 +3845,7 @@ function openManage(id){
             window.Cloud.setPersonActive(id,true).then(function(r){
               if(r&&r.error)throw r.error;
               if(window.Cloud.pull)return window.Cloud.pull().then(function(d){if(d&&d.people){PEOPLE=d.people;TASKS=d.tasks||TASKS;SUBS=d.subs||SUBS;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e){}try{mergePendingSubsIntoView();}catch(e){}try{render("list");}catch(e){}}});
-            }).catch(function(e){PEOPLE=prev;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e2){}try{render("list");}catch(e3){}try{toast("恢复失败："+((e&&e.message)||e)+"（需管理员先登录）","err");}catch(e4){}});
+            }).catch(function(e){PEOPLE=prev;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e2){}try{render("list");}catch(e3){}try{toast("恢复失败（"+ErrCode.of(e).code+"）（需管理员先登录）","err");}catch(e4){}});
           }
         }});
     });
@@ -3760,7 +3868,7 @@ function openManage(id){
             var bad=(res||[]).filter(function(r){return r&&r.error;});
             if(bad.length)throw bad[0].error;
             if(window.Cloud.pull)return window.Cloud.pull().then(function(d){if(d&&d.people){PEOPLE=d.people;TASKS=d.tasks||TASKS;SUBS=d.subs||SUBS;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e){}try{mergePendingSubsIntoView();}catch(e){}try{render("list");}catch(e){}}});
-          }).catch(function(e){console.warn("delPerson",e);PEOPLE=prevPeople;SUBS=prevSubs;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e){}try{render("list");}catch(e){}try{toast("删除失败："+((e&&e.message)||e)+"（需管理员先登录）","err");}catch(e2){}});
+          }).catch(function(e){console.warn("delPerson",e);PEOPLE=prevPeople;SUBS=prevSubs;try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e){}try{render("list");}catch(e){}try{toast("删除失败（"+ErrCode.of(e).code+"）（需管理员先登录）","err");}catch(e2){}});
         }});
     });
   }
@@ -4218,11 +4326,11 @@ function bindView(){
           setTimeout(function(){ if(box)box.style.display="none"; var p=document.getElementById("a-pass"); if(p)p.focus(); },300);
           finish();return;
         }
-        var msg=reason==="email_not_confirmed"?"邮箱未确认，请先去邮箱点确认链接（或后台关闭 Confirm email）"
-               : reason==="credentials"?"邮箱或密码不对"
-               : reason==="not_admin"?"这个账号不是管理员"
-               : reason==="no_cloud"?"云端未连接，稍后再试"
-               : "登录失败，稍后再试";
+        var msg=reason==="email_not_confirmed"?"邮箱还没确认，请先去邮箱点确认链接（E_LOGIN）"
+               : reason==="credentials"?"账号或密码不对（E_LOGIN）"
+               : reason==="not_admin"?"这个账号不是管理员（E_AUTH）"
+               : reason==="no_cloud"?"云端未连接，稍后再试（E_NET）"
+               : "登录失败，稍后再试（E_LOGIN）";
         if(ce)ce.textContent="(>_<) "+msg;
         var bp=document.getElementById("cl-pass");if(bp){bp.classList.add("shake");bp.value="";setTimeout(function(){bp.classList.remove("shake");},320);}
       }
@@ -4394,7 +4502,7 @@ function bindView(){
             Promise.resolve(Cloud.approveProfileByName(nm)).then(function(r){
               if(r&&r.error)throw r.error;
               toast("已通过「"+nm+"」的审核 ✓");renderAdminAuth();
-            }).catch(function(e){toast("通过失败："+((e&&e.message)||e));});
+            }).catch(function(e){toast("通过失败（"+ErrCode.of(e).code+"）");});
           }});
       };
     });
@@ -4410,7 +4518,7 @@ function bindView(){
               if(r&&r.error)throw r.error;
               toast("已驳回「"+nm+"」");renderAdminAuth();
             }).catch(function(){
-              toast("云端暂不支持直接删除，可在 Supabase 表里删除该行");
+              toast("云端暂不支持直接删除，请联系管理员处理（E_NORES）");
             });
           }});
       };
@@ -4427,7 +4535,7 @@ function bindView(){
             Promise.resolve(Cloud.rejectProfileByName?Cloud.rejectProfileByName(nm):Promise.reject("no_fn")).then(function(r){
               if(r&&r.error)throw r.error;
               toast("已移出「"+nm+"」");renderAdminAuth();
-            }).catch(function(){toast("云端暂不支持直接删除，可在 Supabase 表里删除该行");});
+            }).catch(function(){toast("云端暂不支持直接删除，请联系管理员处理（E_NORES）");});
           }});
       };
     });
@@ -4480,7 +4588,7 @@ function bindView(){
         var code=(e&&(e.code||e.status))?("["+(e.code||e.status)+"] "):"";
         var msg=(e&&e.message)?e.message:"未知错误";
         console.warn("发布任务云端写入失败",e);
-        toast("已存本机，云端待同步（联网后自动补传）："+code+msg,"err");
+        toast("已存本机，云端待同步（联网后自动补传）"+(window.ErrCode?ErrCode.userMsg(e):"（E_UNKNOWN）"),"err");
       });
     }else if(window.Cloud&&window.Cloud.addTask){
       try{window.Cloud.addTask(task);}catch(e){console.warn("addTask",e);}
@@ -4500,7 +4608,7 @@ function bindView(){
         // 本地先把这些提交的文件清空并打标记（保留记录行），立即反映到界面
         list.forEach(function(s){s.files=[];s.rejectedAll=true;});
         window.__rejectAllSet=window.__rejectAllSet||{};window.__rejectAllSet[tk]=1;
-        (window.Cloud&&window.Cloud.rejectAllByTask?Promise.resolve(window.Cloud.rejectAllByTask(tk,currentUser)).then(function(r){if(r&&r.err)throw r.err;}).catch(function(e){toast("退回失败："+((e&&e.message)||"未知错误"),"err");}):Promise.resolve())
+        (window.Cloud&&window.Cloud.rejectAllByTask?Promise.resolve(window.Cloud.rejectAllByTask(tk,currentUser)).then(function(r){if(r&&r.err)throw r.err;}).catch(function(e){toast("退回失败（"+ErrCode.of(e).code+"）","err");}):Promise.resolve())
         .then(function(){try{writeCache({people:PEOPLE,tasks:TASKS,subs:SUBS,reqs:ReqStore.all()});}catch(e){} try{render("admin");}catch(e){} try{updateBadges();}catch(e){} toast("已全部退回："+tk+"（清空 "+fc+" 个附件，保留 "+n+" 份记录）✓");});
       }});
   };});
@@ -4712,11 +4820,11 @@ function bindView(){
             alert((r&&r.msg)||"补传完成");
             try{softRefresh();}catch(e){}
             try{updateBadges();}catch(e){}
-          }).catch(function(e){b.textContent="云端自检";alert("补传出错："+((e&&e.message)||e));});
+          }).catch(function(e){b.textContent="云端自检";alert("补传出错（"+ErrCode.of(e).code+"）");});
         }else{
           try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t);}catch(e){}
         }
-      }).catch(function(e){alert("自检出错："+(e&&e.message||e));b.textContent="云端自检";});
+      }).catch(function(e){alert("自检出错（"+ErrCode.of(e).code+"）");b.textContent="云端自检";});
     };});
     Array.prototype.forEach.call(v.querySelectorAll("[data-reqdetail]"),function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();
       var id=b.getAttribute("data-reqdetail");
@@ -4803,7 +4911,7 @@ function bindView(){
       if(jn==="1"||r.applyJoin){
         var nm=b.getAttribute("data-rcname")||r.real||r.from||"";
         var idc=b.getAttribute("data-rcid")||r.idcode||r.xuehao||"";
-        L.push(nm+"，"+idc);
+        L.push((idc? idc+"，" : "")+nm);
       }else{
         L.push("类型："+(r.applyTask?"发布任务申请":r.rename?"改昵称":r.applyLeader?"申请当组长":r.createGroup?"申请建组":"申请"));
         L.push("谁："+(r.from||r.to||r.person||""));
@@ -4902,7 +5010,7 @@ function bindView(){
     try{sb.style.opacity="0.55";setTimeout(function(){try{sb.style.opacity="";}catch(_e){}},200);}catch(_e){}
     window.__gateClickedAt=Date.now();window.__gateToastSeen=false;
     setTimeout(function(){ if(window.__gateClickedAt&&!window.__gateToastSeen){ window.__gateClickedAt=0; try{toast("入闸没响应，已重试一次；还不行请把控制台(F12)红字发给管理员");}catch(_e){} } },600);
-    try{ window.__doSubmit(); }catch(err){ window.__gateToastSeen=true; try{console.error("[入闸] 同步异常",err);}catch(_e){} try{toast("入闸出错："+((err&&err.message)||String(err)));}catch(_e){} }
+    try{ window.__doSubmit(); }catch(err){ window.__gateToastSeen=true; try{console.error("[入闸] 同步异常",err);}catch(_e){} try{toast("入闸出错（"+ErrCode.of(err).code+"）");}catch(_e){} }
   };}
   window.__doSubmit=function(){
     /* 没有在发任务时，入闸无意义：立即明确提示，别默默走完登录校验像“没反应” */
@@ -5506,7 +5614,8 @@ function softRefresh(force){
     /* 普通模式读不到云端是正常的（本机数据照常显示），只有管理模式才需要云端全量数据，这时才提示 */
     var __admin=false;try{__admin=!!(typeof admin!=="undefined"&&admin)||(function(){var a=getAcct();return !!(a&&(a.is_admin===true||a.pending===false&&a.is_admin===true));})();}catch(e){}
     if(!__admin)return;
-    var msg="暂时没读到云端数据，先用本机内容显示"+(detail?("（"+detail+"）"):"")+"。需要云端数据时，请用管理员姓名+密码重新登录后再刷新；一直空白请联系管理员检查账号与权限。";
+    var _code=(window.ErrCode?window.ErrCode.of(detail).code:"E_UNKNOWN");
+    var msg="暂时没读到云端数据，先用本机内容显示（"+_code+"）。需要云端数据时，请用管理员姓名+密码重新登录后再刷新；一直空白请联系管理员。";
     console.warn("[cloud-read] "+tag,detail||"");
     try{toast(msg,"err");}catch(e){}
   }
@@ -5847,6 +5956,11 @@ window.__pickFile=function(){
 window.SihuoAcct=(function(){
   var DOMAIN=(window.SIHUO_ACCOUNT_DOMAIN||"sihuo.local");
   var FN="batch-create-users";
+  /* ★生成初始密码：≥6位，去掉易混字符(0O/1Il)，供备用通道在名单未带密码时自动生成(与主通道Edge Function口径一致) */
+  function _genInitPwd(n){n=n||8;var s="abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789",o="";
+    try{var a=new Uint32Array(n);(self.crypto||window.crypto).getRandomValues(a);for(var i=0;i<n;i++)o+=s[a[i]%s.length];}
+    catch(e){for(var j=0;j<n;j++)o+=s[Math.floor(Math.random()*s.length)];}
+    return o;}
   function sb(){return window.SB||null;}
   function toast(m,t){try{if(window.toast){window.toast(m,t||"ok");return;}}catch(e){}
     alert(m);}
@@ -5899,6 +6013,38 @@ window.SihuoAcct=(function(){
         var d=r&&r.data; if(r&&r.error&&!d){throw new Error(r.error.message||"调用失败");}
         if(d&&d.error) throw new Error(d.error);
         return d;
+      })
+      /* ★Edge Function「batch-create-users」没部署/不可用时，回退到数据库 RPC admin_create_account 逐个建号 */
+      .catch(function(err){
+        var m=String((err&&err.message)||err||"");
+        if(!/functions?|not found|404|failed to send|network|FunctionsFetchError|invoke/i.test(m)&&!/^调用失败/.test(m))throw err;
+        var c2=sb();
+        if(!c2||!c2.rpc)throw err;
+        return Promise.all(users.map(function(u){
+          var x=(u&&typeof u==="object")?u:{};
+          var name=String(x.name||x.姓名||x.realname||"").trim();
+          var xh=String(x.xuehao||x.学号||x.idcode||x.name||"").trim();
+          var pw=String(x.password||x.密码||"");
+          if(!name)return {status:"失败",xuehao:xh,name:name,reason:"缺少姓名"};
+          /* 名单未带密码时自动生成初始密码(与主通道Edge Function口径一致：返回初始密码由管理员转发) */
+          var _auto=false;
+          if(pw.length<6){pw=_genInitPwd();_auto=true;}
+          return Promise.resolve(c2.rpc("admin_create_account",{p_name:name,p_password:pw,p_idcode:xh||null,p_contact:(x.contact||x.联系方式||null),p_realname:name,p_is_admin:!!x.isAdmin})).then(function(res){
+            var d=res&&res.data;
+            if(res&&res.error)return {status:"失败",xuehao:xh,name:name,reason:res.error.message||"rpc失败"};
+            if(d&&d.ok)return {status:"新建",xuehao:xh,name:name,password:pw};
+            var rs=(d&&d.reason)||"unknown";
+            if(rs==="name_taken"||rs==="exists")return {status:"跳过",xuehao:xh,name:name,reason:"已存在"};
+            if(rs==="not_admin")return {status:"失败",xuehao:xh,name:name,reason:"不是管理员会话"};
+            if(rs==="weak_password")return {status:"失败",xuehao:xh,name:name,reason:"密码太短"};
+            return {status:"失败",xuehao:xh,name:name,reason:rs};
+          });
+        })).then(function(results){
+          var s={新建:0,跳过:0,失败:0};
+          results.forEach(function(r){var k=(r&&r.status)==="新建"?"新建":((r&&r.status)==="跳过"?"跳过":"失败");s[k]=(s[k]||0)+1;});
+          if(s.失败===results.length)throw new Error(results.map(function(r){return r.reason;}).filter(Boolean).join("；")||"建号失败");
+          return {results:results,summary:s,rpc:true};
+        });
       });
   }
 
@@ -5956,8 +6102,10 @@ window.SihuoAcct=(function(){
         toast("建号完成：新建"+(s.新建||0)+" 跳过"+(s.跳过||0));
       },function(err){
         panel.querySelector("#__acRun").disabled=false;
-        out.textContent="✕ 调用失败："+(err&&err.message||err);
-        toast("调用失败："+(err&&err.message||err),"err");
+        var _m=String((err&&err.message)||err||"");
+        var _tip=/not_admin|not admin|权限|row-level|42501|401|403/i.test(_m)?"：当前不是云端管理员会话，先用管理员账号登录":(/FunctionsFetchError|functions|404|not found|invoke|Failed to send/i.test(_m)?"：云端建号服务没部署，已尝试备用通道也失败":"");
+        out.textContent="✕ 调用失败"+(/^[:：]/.test(_tip)?"":_tip)+"\n"+(err&&ErrCode&&ErrCode.of?("（"+ErrCode.of(err).code+"）"):"")+"\n"+_m+"\n\n名单格式：每行「学号 姓名」或「学号,姓名」";
+        toast(("建号失败"+(_tip||"（"+ErrCode.of(err).code+"）")).slice(0,40),"err");
       });
     };
     panel.querySelector("#__acCopy").onclick=function(){
@@ -6284,7 +6432,7 @@ window.__exportLongImage=function(){
     document.body.appendChild(a);a.click();a.remove();
     confetti(12);
     try{window.toast&&window.toast("长图已导出 PNG ✓");}catch(e){}
-  }catch(e){try{window.toast&&window.toast("长图导出失败："+(e&&e.message||e));}catch(_){}}
+  }catch(e){try{window.toast&&window.toast("长图导出失败（"+ErrCode.of(e).code+"）");}catch(_){}}
   /* 跟图表导出一样：WebView/APP 内 <a download> 常被拦，弹图片层让用户长按保存 */
   setTimeout(function(){ if(url&&window.__showImageSave) window.__showImageSave(url); },250);
 };
@@ -6398,7 +6546,7 @@ try{mo.observe(document.getElementById("view")||document.body,{childList:true,su
       var wa=mask.querySelector("#pvWithAt");if(wa)wa.onchange=function(){draw();};
       draw();
       mask.style.display="flex";
-    }catch(e){try{toast&&toast("预览打开失败："+(e&&e.message||e),"err");}catch(_){}}
+    }catch(e){try{toast&&toast("预览打开失败（"+ErrCode.of(e).code+"）","err");}catch(_){}}
   };
 })();
 </script>
