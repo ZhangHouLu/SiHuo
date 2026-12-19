@@ -32,7 +32,7 @@
                      明确失败(credentials/pending/email_not_confirmed)才拦截，
                      no_name/no_email/error/no_cloud 才回落本机。
        首次改密：checkMustChange(session) 认 user_metadata.must_change_pw，
-                 由建号函数写入；改密走 updateUser。
+                 由建号函数写入；updateUser 改密后等云端清标记成功才退出。
      ------------------------------------------------------------
      【前端 ↔ 数据库 冻结契约】（见 冻结_数据库_最终版.sql，两边必须同口径）
        表：people / tasks / subs / applies / profiles / rejects
@@ -6365,7 +6365,7 @@ if(f){try{f.value="";}catch(e){}f.click();}
 <!-- ================= 司货·账号体系增强（自包含，独立于上方逻辑） =================
      1) 学号+密码 真登录辅助：学号 → 学号@域名 拼邮箱
      2) 管理员「账号管理」面板：贴名单 → 调 Edge Function batch-create-users 批量建号
-     3) 首次登录强制改密：user_metadata.must_change_pw=true 时弹改密框
+     3) 首次登录强制改密：must_change_pw=true 弹框，改完等云端清标记成功再退出
      不改动上方任何既有函数；仅新增 SihuoAcct 命名空间与浮窗 DOM。            -->
 <script>window.SihuoAcct=(function(){
 var DOMAIN=(window.SIHUO_ACCOUNT_DOMAIN||"sihuo.local");
@@ -6634,7 +6634,7 @@ window.__ecoFabPaint();
 }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mountEcoFab); else mountEcoFab();
 // === 首次登录强制改密：按 must_change_pw 弹框，改完清标记 ===
-// 强制改密：must_change_pw 为真弹框，updateUser 改密后清标记重登
+// 强制改密：must_change_pw 弹框，改完等云端清标记成功再退出
 function checkMustChange(session){
 try{
 var c=sb(); if(!c||!c.auth) return;
@@ -6645,8 +6645,10 @@ var uid=u.id||"";
 // 本机兜底标记：云端标记万一清不掉
 var LKEY="sihuo_pw_changed_"+(uid||"anon");
 var changedHere=false;
+var pwUpdated=false;   // 改密是否已成功：失败重试时只重发清标记
 try{changedHere=localStorage.getItem(LKEY)==="1";}catch(e){}
-if(changedHere){ clearMustFlag(); return; }
+// 本机标记命中：已改过密，补清一次云端残留再跳过弹框
+if(changedHere){ clearMustFlag().catch(function(){}); return; }
 var m=document.createElement("div");
 m.id="__pwMask"; m.className="confirm";
 m.style.cssText="display:flex;z-index:99999";
@@ -6663,28 +6665,42 @@ m.innerHTML='<div class="cd">'+
 document.body.appendChild(m);
 var pw1=m.querySelector("#__pw1"),pw2=m.querySelector("#__pw2");
 pw1.style.cssText=pw2.style.cssText="padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px;background:var(--card)";
+// 清标记：等 updateUser 覆盖元数据 / RPC 兜底，任一成功才算清掉
 function clearMustFlag(){
-// 三管齐下清标记：①RPC直接改auth.users元数据 ②updateUser覆盖元数据 ③本机标记
-try{var meta=Object.assign({},u.user_metadata||{});delete meta.must_change_pw;
-c.auth.updateUser({data:meta});}catch(_){}
-try{if(c.rpc){c.rpc("clear_must_change_pw").catch(function(){});}}catch(_){}
+var meta=Object.assign({},u.user_metadata||{});delete meta.must_change_pw;
+// 两条云端通道各自把成败落成布尔，不 reject
+var j1=new Promise(function(res){try{Promise.resolve(c.auth.updateUser({data:meta})).then(function(r){res(!(r&&r.error));},function(){res(false);});}catch(_){res(false);}});
+var j2=new Promise(function(res){try{if(!c.rpc){res(false);return;}Promise.resolve(c.rpc("clear_must_change_pw")).then(function(r){res(!(r&&r.error));},function(){res(false);});}catch(_){res(false);}});
+return Promise.all([j1,j2]).then(function(ok){
+if(!ok[0]&&!ok[1])return false;
+// 云端已清才写本机兜底，否则换浏览器还会弹
 try{localStorage.setItem(LKEY,"1");}catch(_){}
 try{sessionStorage.setItem(LKEY,"1");}catch(_){}
+return true;
+});
 }
 m.querySelector("#__pwOk").onclick=function(){
-var p1=pw1.value,p2=pw2.value,e=m.querySelector("#__pwErr");
+var p1=pw1.value,p2=pw2.value,e=m.querySelector("#__pwErr"),okBtn=m.querySelector("#__pwOk");
 if(!p1||p1.length<6){e.textContent="新密码至少 6 位";return;}
 if(p1!==p2){e.textContent="两次输入不一致";return;}
 if(p1===(sessionStorage.getItem("__oldPw")||"")){e.textContent="新密码不能和旧密码一样";return;}
-e.textContent="处理中…";
-c.auth.updateUser({password:p1}).then(function(r){
-if(r&&r.error) throw r.error;
-clearMustFlag();
+// 改密 + 清标记：失败不退出，可原层只重试清标记（不重复改密）
+okBtn.disabled=true;e.textContent="处理中…";
+var step=pwUpdated?Promise.resolve():c.auth.updateUser({password:p1}).then(function(r){if(r&&r.error)throw r.error;pwUpdated=true;});
+step.then(clearMustFlag).then(function(cleared){
+if(!cleared){
+okBtn.disabled=false;e.textContent="云端标记没能同步，请再点一次确定；仍不行请联系管理员";
+try{window.__pwDiag="两条云端清标记通道都失败";}catch(_){}
+return;
+}
 try{sessionStorage.removeItem("__oldPw");}catch(_){}
 m.remove(); toast("密码已更新，请用新密码重新登录");
 try{c.auth.signOut();}catch(_){};try{sessionStorage.removeItem("sihuo_admin_authed");}catch(_){}
 setTimeout(function(){try{location.reload();}catch(_){}},600);
-},function(err){e.textContent="改密失败："+(err&&err.message||err);});
+},function(err){
+okBtn.disabled=false;e.textContent="改密失败："+(err&&err.message||err);
+try{window.__pwDiag=(err&&err.message)||String(err);}catch(_){}
+});
 };
 m.querySelector("#__pwSkip").onclick=function(){m.remove();};
 }catch(e){}
