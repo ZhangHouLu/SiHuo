@@ -564,6 +564,16 @@ html[data-theme="dark"] #sunPh:hover{box-shadow:none!important}
 .lock .btn{font-size:15px!important;padding:13px!important}
 .lock+.lock{margin-top:0}
 }
+/* 手机端锁卡：两区各一张完整卡片竖排，右卡左边保持虚线，内边距一致保证按钮对齐，标签左对齐、按钮文字居中 */
+@media(max-width:959px){
+.lk-head{padding:4px 4px 14px;text-align:center}
+.lk-grid{display:flex;flex-direction:column;gap:12px;text-align:left}
+.lk-col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-sizing:border-box}
+.lk-col>.btn,.lock .lk-col .btn{display:block;width:100%;margin-top:6px}
+.lk-side{border-left:1px dashed var(--line,rgba(140,120,110,.3));padding-left:16px;padding-top:16px}
+.lock .btn{text-align:center}
+.lock .io{text-align:left;letter-spacing:0}
+}
 .modal{position:fixed;inset:0;background:rgba(60,72,68,.34);display:none;align-items:center;justify-content:center;z-index:99;padding:22px}
 .modal .md{width:100%;max-width:480px;background:var(--bg,#FDF9F4);border:1px solid var(--line,#E6DED3);border-radius:16px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.14)}
 .modal .md-h{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border-bottom:1px dashed var(--line,#E6DED3);font-size:12px}
@@ -661,6 +671,9 @@ html[data-theme="dark"] #scene i.sd{opacity:.18!important}
 [data-theme="dark"] body{background-image:none!important;background-color:var(--bg)!important}
 [data-theme="dark"] .card,[data-theme="dark"] .soft{background:var(--card);box-shadow:none}
 [data-theme="dark"] .top{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+/* 顶栏实底：日间米白、夜间深绿都不透明，避免滚动时下方 hero 文字透出重影 */
+.top{background:#FDF7FA}
+[data-theme="dark"] .top{background:#39433F}
 [data-theme="dark"] .hero{box-shadow:none}
 [data-theme="dark"] .btn.p{background:var(--mint);color:#22312a!important;font-weight:700;border:1px solid var(--mint);box-shadow:none}
 [data-theme="dark"] .btn.p:active{transform:scale(.95);filter:brightness(.9)}
@@ -714,7 +727,31 @@ html[data-theme="dark"] .ac-tip{border-color:var(--peach-d);background:rgba(147,
 .ac-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ac-btns .btn{flex:1 1 auto;text-align:center;min-width:72px}
 #__acOut{margin-top:12px;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:10px;color:#6E6470;font-size:11.5px;line-height:1.7;white-space:pre-wrap;max-height:240px;overflow:auto}
-html[data-theme="dark"] #__acOut{color:#B9C4BC}</style>
+html[data-theme="dark"] #__acOut{color:#B9C4BC}
+/* 舱单未登录空态：叠纸片插画+徽章+信息标签，渐变卡片居中，只留一个去登录按钮 */
+.card.roster-empty{position:relative;overflow:hidden;text-align:center;padding:28px 20px 24px;border:1px solid var(--line);border-radius:18px;background:radial-gradient(120% 90% at 50% 0%,rgba(168,196,186,.20),rgba(255,255,255,0) 62%),var(--card);box-shadow:0 6px 24px rgba(90,110,100,.10);animation:pageIn .4s ease both}
+.roster-empty:before{content:"";position:absolute;left:50%;top:-46px;width:180px;height:180px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(243,198,168,.22),rgba(243,198,168,0) 70%);pointer-events:none}
+.roster-empty .re-deco{position:relative;height:78px;margin:2px auto 12px;width:96px}
+.roster-empty .re-sheet{position:absolute;left:50%;top:12px;width:56px;height:64px;border-radius:10px;border:1px solid var(--mint);background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(168,196,186,.30));box-shadow:0 3px 10px rgba(90,110,100,.16);transform-origin:50% 100%}
+.roster-empty .re-sheet.s1{transform:translateX(-50%) rotate(-14deg) translate(-9px,3px);opacity:.72}
+.roster-empty .re-sheet.s2{transform:translateX(-50%) rotate(12deg) translate(9px,3px);opacity:.82}
+.roster-empty .re-sheet.s3{transform:translateX(-50%);background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(243,198,168,.32))}
+.roster-empty .re-sheet.s3:after{content:"";position:absolute;left:12px;right:12px;top:16px;height:5px;border-radius:4px;background:var(--mint);opacity:.65;box-shadow:0 12px 0 rgba(168,196,186,.55),0 24px 0 rgba(168,196,186,.4)}
+.roster-empty .re-star{position:absolute;right:6px;top:0;font-size:17px;color:var(--peach-d);animation:breathe 4.8s ease-in-out infinite}
+.roster-empty .re-badge{display:inline-block;font-size:10px;letter-spacing:1px;padding:3px 10px;border-radius:20px;border:1px solid var(--mint);color:var(--mint-d);background:rgba(168,196,186,.14);margin-bottom:9px}
+.roster-empty .re-title{font-size:19px;font-weight:800;letter-spacing:1px;color:var(--mint-d);margin-bottom:7px}
+.roster-empty .re-desc{font-size:12px;line-height:1.75;color:var(--gray);max-width:300px;margin:0 auto}
+.roster-empty .re-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:14px 0 18px}
+.roster-empty .re-chips span{font-size:10.5px;padding:4px 10px;border-radius:14px;border:1px dashed var(--line);color:var(--mint-d);background:rgba(168,196,186,.10)}
+.roster-empty .re-go{display:block;width:100%;max-width:260px;margin:0 auto;text-align:center;padding:12px 0;border-radius:14px;font-size:13px;letter-spacing:1px;border:none;cursor:pointer;color:#fff;background:linear-gradient(135deg,#6E987F,var(--mint-d));box-shadow:0 5px 16px rgba(127,161,146,.34);transition:transform .15s,box-shadow .15s}
+.roster-empty .re-go:active{transform:translateY(1px);box-shadow:0 2px 8px rgba(127,161,146,.28)}
+@media(hover:hover){.roster-empty .re-go:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(127,161,146,.42)}}
+[data-theme="dark"] .card.roster-empty{background:radial-gradient(120% 90% at 50% 0%,rgba(121,224,160,.10),rgba(0,0,0,0) 62%),var(--card);box-shadow:0 6px 24px rgba(0,0,0,.24)}
+[data-theme="dark"] .roster-empty .re-sheet{background:linear-gradient(160deg,#2A3831,#22302A);border-color:rgba(121,224,160,.55)}
+[data-theme="dark"] .roster-empty .re-sheet.s3{background:linear-gradient(160deg,#2E3B34,#243229)}
+[data-theme="dark"] .roster-empty .re-chips span{background:rgba(121,224,160,.08)}
+[data-theme="dark"] .roster-empty .re-go{background:linear-gradient(135deg,#4FB87C,#79E0A0);color:#16231C;box-shadow:0 5px 16px rgba(79,184,124,.24)}
+</style>
 <!-- ===== 云端同步层（Supabase）· 只需填下面两行 =====
      url     : 后台 Project Settings → API → Project URL
      anonKey : 后台 Project Settings → API Keys → Publishable key（sb_publishable_ 开头）
@@ -816,18 +853,19 @@ reqs:function(x){var d=(x.data&&typeof x.data==="object"&&!Array.isArray(x.data)
 var st=x.status||d.status||"pending";
 return{id:String(x.id!=null?x.id:(d.id!=null?d.id:"")),from:g("from",x.name||""),to:g("to",""),task:g("task",x.task||""),person:g("person",x.person||""),real:g("real",g("realname",x.realname||"")),status:st,at:g("at",x.created_at||new Date().toISOString()),resultSeen:(x.read_by_applicant===true),readAt:g("readAt",x.read_at||""),replies:g("replies",x.replies||null),rootId:g("rootId",d.root_id||""),content:g("content",""),detail:g("detail",""),due:g("due",""),scope:g("scope",""),assignees:d.assignees!==undefined?d.assignees:undefined,type:g("type",""),idcode:g("idcode",g("xuehao","")),contact:g("contact",""),applyTask:g("applyTask",false),applyJoin:g("applyJoin",x.apply_join===true||x.applyJoin===true),rename:g("rename",x.rename===true),applyLeader:g("applyLeader",x.apply_leader===true||x.applyLeader===true),applyJoinGroup:g("applyJoinGroup",x.apply_join_group===true||x.applyJoinGroup===true),kickGroup:g("kickGroup",x.kick_group===true||x.kickGroup===true),applyNewGroup:g("applyNewGroup",x.apply_new_group===true||x.applyNewGroup===true),transferLeader:g("transferLeader",x.transfer_leader===true||x.transferLeader===true),createGroup:g("createGroup",false),group:g("group",""),target:g("target","")};},
 // 行归一化：补齐 name/pending/邮箱等字段，屏蔽云端列名差异
-profiles:function(x){return{name:x.name,real:x.realname||"",pw:x.pw||"",pending:x.pending!==false,is_admin:x.is_admin===true,mustLogin:x.must_login===true,idcode:x.idcode||"",contact:x.contact||"",user_id:x.user_id||"",email:x.email||"",hide_info:x.hide_info===true,groups:x.groups||[],leader:(x.leader===true||x.leader==="true"||x.leader===1||x.leader==="1"),at:x.at||null};}};
+profiles:function(x){return{name:x.name,real:x.realname||"",pending:x.pending!==false,is_admin:x.is_admin===true,mustLogin:x.must_login===true,idcode:x.idcode||"",contact:x.contact||"",user_id:x.user_id||"",email:x.email||"",hide_info:x.hide_info===true,groups:x.groups||[],leader:(x.leader===true||x.leader==="true"||x.leader===1||x.leader==="1"),at:x.at||null};}};
 var Cloud={
 ready:function(){return window.cloudOK;},
 pull:function(){
 if(!window.SB)return Promise.resolve(null);
 return Promise.all([window.SB.from("people").select("*"),window.SB.from("tasks").select("*"),
 window.SB.from("subs").select("*"),window.SB.from("applies").select("*")])
-.then(function(r){return Promise.all([r[0],r[1],r[2],r[3],window.SB?window.SB.from("profiles").select("*"):Promise.resolve({data:[]})]).then(function(all){
+.then(function(r){return Promise.all([r[0],r[1],r[2],r[3],window.SB?window.SB.from("profiles_public").select("*"):Promise.resolve({data:[]})]).then(function(all){
 if(all[0].error||all[1].error||all[2].error||all[3].error)throw new Error((all[0].error||all[1].error||all[2].error||all[3].error).message);
 var d={people:(all[0].data||[]).map(norm.people),tasks:(all[1].data||[]).map(norm.tasks),
 subs:(all[2].data||[]).map(norm.subs),reqs:(all[3].data||[]).map(norm.reqs),
-profiles:(all[4].data||[]).map(norm.profiles)};
+profiles:(all[4].error?((readCache()||{}).profiles||[]):(all[4].data||[]).map(norm.profiles))};
+// 视图读失败(anon/权限不足)：保留本机缓存，不让空数组覆盖离线资料
 // 名单身份码内存表(仅内存,不缓存)：name(规范化)→身份码
 try{var _rm={};function _nk(s){return String(s||"").trim().toLowerCase().replace(/\s+/g,"");}
 (all[0].data||[]).forEach(function(x){var nm=x.name||x.realname||"";var ic=x.idcode||x.xuehao||x.sno||x.student_no||x.code||"";var k=_nk(nm);if(k&&String(ic).trim())_rm[k]=String(ic).trim();});
@@ -861,7 +899,8 @@ try{setRosterNames((all[0].data||[]).filter(function(x){return x.active!==false;
 writeCache(d);return d;
 });});
 },
-getProfile:function(n){if(!window.SB)return Promise.resolve(null);return window.SB.from("profiles").select("*").eq("name",n).maybeSingle().then(function(r){
+// 读资料：走脱敏视图，隐藏别人的学号/联系方式在数据层生效
+getProfile:function(n){if(!window.SB)return Promise.resolve(null);return window.SB.from("profiles_public").select("*").eq("name",n).maybeSingle().then(function(r){
 if(r&&r.error)throw new Error(r.error.message||String(r.error));
 return r.data?norm.profiles(r.data):null;});},
 // 写 profiles：按 name 组行 upsert，错误主动抛给调用方
@@ -869,7 +908,7 @@ setProfile:function(o){if(!window.SB)return Promise.resolve();var row={name:o.na
 // 对外隐藏：按 uid 更新 hide_info，回显校验 0 行即报错
 setHideInfo:function(n,v){
 if(!window.SB)return Promise.resolve();
-return Promise.resolve(window.SB.from("profiles").update({hide_info:!!v}).eq("name",n).select()).then(function(r){
+return Promise.resolve(window.SB.from("profiles").update({hide_info:!!v}).eq("name",n).select("id")).then(function(r){
 if(r&&r.error)throw (r.error.message||r.error);
 if(!r||!r.data||!r.data.length)throw new Error("没更新到资料（可能未登录或不是本人）");
 return r;
@@ -879,7 +918,7 @@ return r;
 setContactInfo:function(n,idcode,contact){
 if(!window.SB)return Promise.resolve();
 if(contact===undefined)return Promise.resolve();
-return Promise.resolve(window.SB.from("profiles").update({contact:contact}).eq("name",n).select()).then(function(r){
+return Promise.resolve(window.SB.from("profiles").update({contact:contact}).eq("name",n).select("id")).then(function(r){
 if(r&&r.error)throw (r.error.message||r.error);
 if(!r||!r.data||!r.data.length)throw new Error("没更新到资料（可能未登录或不是本人）");
 return r;
@@ -971,8 +1010,29 @@ return {err:res.error};
 return res;
 });
 },
-// 申请入云：本机短 id 换 UUID 后 upsert，失败进待传队列
-addReq:function(r){if(window.SB){var rid=String(r.id||("r"+Date.now()+Math.floor(Math.random()*90+10)));var row={id:rid,name:r.from||r.name||"",realname:r.real||r.realname||"",task:r.task||"",person:r.person||"",status:(r.status||"pending"),read_by_applicant:(r.resultSeen===true),data:r};return window.SB.from("applies").upsert(row,{onConflict:"id"}).then(function(res){if(res&&res.error){var m=(res.error.message||"")+"";if(/column .*data.*|schema cache|PGRST204|42703/.test(m)){var slim={id:rid,name:r.from||r.name||"",realname:r.real||r.realname||"",task:r.task||"",person:r.person||"",status:(r.status||"pending"),read_by_applicant:(r.resultSeen===true)};return window.SB.from("applies").upsert(slim,{onConflict:"id"}).then(function(r2){return (r2&&r2.error)?{err:r2.error}:r2;});}return {err:res.error};}return res;});}return Promise.resolve();},
+// 申请/反馈入云：同 id 的纯 insert 提交，撞重才 update；不用 upsert（普通成员无 UPDATE 策略）
+addReq:function(r){
+if(!window.SB)return Promise.resolve({err:{message:"window.SB 不存在（云端未接）",code:"NO_SB"}});
+var rid=String(r.id||("r"+Date.now()+Math.floor(Math.random()*90+10)));
+var base={name:r.from||r.name||"",realname:r.real||r.realname||"",task:r.task||"",person:r.person||"",status:(r.status||"pending"),read_by_applicant:(r.resultSeen===true)};
+var mk=function(withData){var o={id:rid};for(var k in base)o[k]=base[k];if(withData)o.data=r;return o;};
+var send=function(withData){
+return Promise.resolve(window.SB.from("applies").insert(mk(withData))).then(function(res){
+if(res&&res.error){
+var m=(res.error.message||"")+"";
+// 反馈的收件人/内容全在 data 里；缺列时不能降级成空壳行，直接报错等诊断
+if(withData&&/column .*data.*|schema cache|PGRST204|42703/.test(m)){
+if(r&&r.type==="feedback")return {err:res.error,step:"insert_with_data"};
+return send(false);
+}
+if(/duplicate|unique|23505/i.test(m)){var u=mk(false);delete u.id;return Promise.resolve(window.SB.from("applies").update(u).eq("id",rid)).then(function(r2){return (r2&&r2.error)?{err:r2.error,step:"update_on_conflict"}:r2;});}
+return {err:res.error,step:"insert"};
+}
+return res;
+}).catch(function(e){return {err:(e&&e.message?e:{message:String(e||"unknown")}),step:"network"};});
+};
+return send(true);
+},
 setReq:function(id,st){if(window.SB)return window.SB.from("applies").update({status:st,read_by_applicant:false}).eq("id",id).select("id");return Promise.resolve({data:[{id:id}],error:null});},
 // 提交记录：追加式流水，不覆盖、不过期、不限量
 addRecord:function(r){if(!window.SB)return Promise.resolve(false);return window.SB.from("submit_logs").insert({name:r.name||"",task:r.task||"",content:r.content||"",person:r.person||"",kind:r.kind||"submit",files:r.files||[],at:r.at||new Date().toISOString()}).then(function(res){return !(res&&res.error);}).catch(function(){return false;});},
@@ -1024,7 +1084,7 @@ return window.SB.rpc("verify_idcode",{p_name:n,p_idcode:String(idcode||"")})
 .then(function(r){return (r&&r.data)?r.data:{ok:true,reason:"no_rpc"};})
 .catch(function(){return {ok:true,reason:"rpc_error"};});
 },
-// 云端管理员登录：用 Supabase Auth 邮箱密码建立会话，成功后服务端才认 auth.uid()
+// 云端管理员登录：邮箱密码建会话，服务端 am_i_admin 认管理员即直接进管理，不再分级
 signInEmail:function(email,pw){
 if(!window.SB)return Promise.resolve({ok:false,reason:"no_cloud"});
 return window.SB.auth.signInWithPassword({email:String(email||"").trim(),password:String(pw||"")})
@@ -1036,9 +1096,7 @@ var em=(res&&res.data&&res.data.user&&res.data.user.email)||"";
 var uid=res&&res.data&&res.data.user&&res.data.user.id;
 // 把邮箱写回 profiles
 if(em&&uid&&window.SB){try{window.SB.from("profiles").update({email:em}).eq("user_id",uid).then(function(){},function(){});}catch(e){}}
-if(isOwnerEmail(em))return {ok:true,isOwner:true,email:em};
-// 是管理员但不是主管理员：保留登录态(普通态)
-return {ok:false,reason:"admin_local_only",email:em};
+return {ok:true,email:em};
 }
 // 登进来了但不是管理员：顺手登出
 try{window.SB.auth.signOut();}catch(e){}
@@ -1059,7 +1117,7 @@ myName:function(){
 if(!window.SB)return Promise.resolve("");
 return window.SB.auth.getSession().then(function(s){
 var u=s&&s.data&&s.data.session&&s.data.session.user; if(!u)return "";
-return window.SB.from("profiles").select("name").eq("user_id",u.id).maybeSingle()
+return window.SB.from("profiles_public").select("name").eq("user_id",u.id).maybeSingle()
 .then(function(r){return (r&&r.data&&r.data.name)||u.email||"";})
 .catch(function(){return u.email||"";});
 }).catch(function(){return "";});
@@ -1074,7 +1132,7 @@ if(d&&typeof d==="object"&&!Array.isArray(d))return d;
 return null;
 }).catch(function(e){
 try{var d=window.__loginDiag||(window.__loginDiag={});d.rpcErr=(e&&(e.message||e.details))||String(e||"");}catch(_e){}
-return window.SB.from("profiles").select("name,email,is_admin,pending").eq("name",nm).maybeSingle()
+return window.SB.from("profiles_public").select("name,email,is_admin,pending").eq("name",nm).maybeSingle()
 .then(function(r){if(r&&r.error)throw r.error;return (r&&r.data)||null;})
 .catch(function(e2){
 try{var d2=window.__loginDiag||(window.__loginDiag={});d2.selectErr=(e2&&(e2.message||e2.details))||String(e2||"");}catch(_e){}
@@ -1082,26 +1140,8 @@ return null;
 });
 });
 },
-// 本机登录：姓名 + 登录密码（与云端同一个）
-signInByName:function(nm,pw){
-if(!window.SB||!window.SB.auth)return Promise.resolve({ok:false,reason:"no_cloud"});
-nm=String(nm||"").trim();
-if(!nm)return Promise.resolve({ok:false,reason:"no_name"});
-return Cloud.loginLookup(nm).then(function(row){
-if(!row)return {ok:false,reason:"no_name"};
-if(!row.email)return {ok:false,reason:"no_email"};
-return window.SB.auth.signInWithPassword({email:row.email,password:String(pw||"")}).then(function(res){
-if(res&&res.error){
-var m=res.error.message||"";
-return {ok:false,reason:/confirm/i.test(m)?"email_not_confirmed":"credentials",msg:m};
-}
-return Cloud.amIAdmin().then(function(isA){
-if(!isA||row.is_admin===false){try{window.SB.auth.signOut();}catch(e){}return {ok:false,reason:"not_admin"};}
-return {ok:true,name:row.name||nm};
-});
-});
-}).catch(function(e){return {ok:false,reason:"error",msg:(e&&e.message)||""};});
-},
+// 管理页本机登录：与用户云端登录同口径，姓名→邮箱→GoTrue 验密码，不强制 is_admin
+signInByName:function(nm,pw){return Cloud.signInStudent(nm,pw);},
 // 正式登录：RPC 查姓名对应邮箱 → signInWithPassword 验密码 → 返回会话
 signInStudent:function(nm,pw){
 if(!window.SB||!window.SB.auth)return Promise.resolve({ok:false,reason:"no_cloud"});
@@ -1117,7 +1157,8 @@ if(res&&res.error){
 var m=res.error.message||"";
 return {ok:false,reason:/confirm/i.test(m)?"email_not_confirmed":"credentials",msg:m};
 }
-try{sessionStorage.setItem("__oldPw",String(pw||""));sessionStorage.setItem("sihuo_auth_name",nm);}catch(_){}
+// 旧密码只存摘要：改密框比对用，明文不驻留 sessionStorage
+try{sessionStorage.setItem("__oldPw",hashPw(String(pw||"")));sessionStorage.setItem("sihuo_auth_name",nm);}catch(_){}
 var isA=row.is_admin===true;
 return {ok:true,name:row.name||nm,is_admin:isA};
 });
@@ -1135,7 +1176,7 @@ function finish(o){o.input=who;return o;}
 var emailP;
 if(isEmail){ emailP=Promise.resolve({email:who,from:"direct"}); }
 else{
-emailP=window.SB.from("profiles").select("name,email,is_admin,pending,user_id").eq("name",who).maybeSingle().then(function(r){
+emailP=window.SB.from("profiles_public").select("name,email,is_admin,pending,user_id").eq("name",who).maybeSingle().then(function(r){
 if(r&&r.error)return {err:r.error.message||String(r.error)};
 var row=r&&r.data?r.data:null;
 if(!row)return {err:"profiles 里查无此人（姓名不在这张表）"};
@@ -1182,40 +1223,20 @@ return isA;
 });
 },
 markReqResultSeen:function(ids){if(window.SB&&ids&&ids.length)return window.SB.from("applies").update({read_by_applicant:true}).in("id",ids);return Promise.resolve();},
-// 多管理员授权：仅管理员可调用（服务端二次校验）
-setMemberAdmin:function(nm,isA){
-if(!window.SB)return Promise.resolve("err:no_cloud");
-nm=String(nm||"").trim();
-return window.SB.from("profiles").select("id",{count:"exact"}).eq("name",nm)
-.then(function(c){
-if(c&&c.count>1)return "err:dup_name";      /* 同名多人 → 拒绝 */
-if(!c||c.count===0)return "err:no_such_user";
-return window.SB.from("profiles").select("id").eq("name",nm).maybeSingle()
-.then(function(r){
-var uid=r&&r.data&&r.data.id; if(!uid)return "err:no_such_user";
-// 依赖 profiles_admin 的 RLS：仅管理员可写
-return window.SB.from("profiles").update({is_admin:!!isA}).eq("id",uid).select();
-});
-})
-.then(function(r){
-if(typeof r==="string")return r;
-if(r&&r.error)return "err:"+(r.error.message||"update");
-return (r&&r.data&&r.data.length)?"ok":"err:no_such_user";
-})
-.catch(function(e){return "err:"+(e&&e.message?e.message:"update");});
-},
+// 授予/撤回称号：优先走 admin_set_title（内部校验管理员、绕过只许本人改的 RLS），未部署时回落旧直更
 setMemberTitle:function(nm,title){
 if(!window.SB)return Promise.resolve("err:no_cloud");
 var v=(title===null||title===undefined)?"":String(title).trim();
 nm=String(nm||"").trim();
-return window.SB.from("profiles").select("id",{count:"exact"}).eq("name",nm)
+function legacy(){
+return window.SB.from("profiles_public").select("id",{count:"exact"}).eq("name",nm)
 .then(function(c){
 if(c&&c.count>1)return "err:dup_name";
 if(!c||c.count===0)return "err:no_such_user";
-return window.SB.from("profiles").select("id").eq("name",nm).maybeSingle()
+return window.SB.from("profiles_public").select("id").eq("name",nm).maybeSingle()
 .then(function(r){
 var uid=r&&r.data&&r.data.id; if(!uid)return "err:no_such_user";
-return window.SB.from("profiles").update({title:v||null}).eq("id",uid).select();
+return window.SB.from("profiles").update({title:v||null}).eq("id",uid).select("id");
 });
 })
 .then(function(r){
@@ -1224,12 +1245,20 @@ if(r&&r.error)return "err:"+(r.error.message||"update");
 return (r&&r.data&&r.data.length)?"ok":"err:no_such_user";
 })
 .catch(function(e){return "err:"+(e&&e.message?e.message:"update");});
+}
+return Promise.resolve(window.SB.rpc("admin_set_title",{p_name:nm,p_title:v}))
+.then(function(r){
+if(r&&r.error)return legacy();
+var res=r&&r.data;
+if(res==="ok"||res==="err:dup_name"||res==="err:no_such_user"||res==="err:not_admin")return String(res);
+return legacy();
+}).catch(function(){return legacy();});
 },
-// 成员管理员名单：[{name,is_admin,pending,title}]
+// 成员资料名单：称号/审核/名单外判定共用，is_admin 仅用于标签显示
 listMemberAdmins:function(){
 if(!window.SB)return Promise.resolve([]);
 // 直接读 profiles 表（不依赖 RPC，稳定）
-return window.SB.from("profiles").select("id,name,is_admin,pending,idcode,contact,realname,title").order("name")
+return window.SB.from("profiles_public").select("id,name,is_admin,pending,idcode,contact,realname,title").order("name")
 .then(function(r){
 var rows=(r&&r.data)?r.data:[];
 if(r&&r.error)return [];
@@ -1241,11 +1270,11 @@ return rows.map(function(x){return {id:x.id||"",name:x.name,is_admin:x.is_admin=
 rejectProfileByName:function(n){
 if(!window.SB)return Promise.resolve("err:no_cloud");
 var nm=String(n||"").trim();
-return window.SB.from("profiles").select("id",{count:"exact"}).eq("name",nm)
+return window.SB.from("profiles_public").select("id",{count:"exact"}).eq("name",nm)
 .then(function(c){
 if(c&&c.count>1)return "err:dup_name";
 if(!c||c.count===0)return "err:no_such_user";
-return window.SB.from("profiles").select("id").eq("name",nm).maybeSingle()
+return window.SB.from("profiles_public").select("id").eq("name",nm).maybeSingle()
 .then(function(r){
 var uid=r&&r.data&&r.data.id; if(!uid)return "err:no_such_user";
 return window.SB.from("profiles").delete().eq("id",uid);
@@ -1483,9 +1512,7 @@ admin:""
 };
 // 本机应急管理口令：仅供测试/离线兜底——云端没连上或还没建管理员账号时，锁卡输这个也能进
 var FAKE_ADMIN_PASS="123456"; /* 仅文案彩蛋：显示在锁卡提示里，实际不放行任何入口 */
-// 主管理员(owner)白名单：仅这些邮箱可走「云端登录」直接进管理模式
-var OWNER_EMAILS=["17660167651@163.com"];
-function isOwnerEmail(e){e=String(e||"").trim().toLowerCase();if(!e)return false;for(var i=0;i<OWNER_EMAILS.length;i++){if(String(OWNER_EMAILS[i]).trim().toLowerCase()===e)return true;}return false;}
+// 主管理员由服务端 admin_whitelist.is_owner 判定，前端不硬编码邮箱
 var ACCT_KEY="sihuo_acct",RELOGIN_KEY="sihuo_must_login",AUTOADMIN_KEY="sihuo_admin_auto",EVERADMIN_KEY="sihuo_admin_ever",ADMINPW_KEY="sihuo_admin_pw",ADMINPW_INIT_KEY="sihuo_admin_pw_init";
 var ENROLL_KEY_DEFAULT="sihuo2026";
 var ENROLL_SETTING_ID="__settings__";
@@ -1574,7 +1601,8 @@ return (x&&(x.name||x.realname))||"";
 }).filter(function(s){return !!normS(s);});
 }
 // 注册资格：口令对 或 名字在名单上，满足其一即可
-function enrollEligible(nm,code){return (enrollOn()&&code&&code===getEnrollKey())||inRosterName(nm);}
+// 口令注册：只认云端/管理员自设的口令，源码默认值不作有效口令
+function enrollEligible(nm,code){var k=getEnrollKey();var ok=!!(enrollOn()&&code&&k&&k!==ENROLL_KEY_DEFAULT&&code===k);return ok||inRosterName(nm);}
 // 名单身份码：people 表若带身份码列(idcode/xuehao/sno/student_no/code)，落到内存表
 function normIdcode(s){return String(s||"").trim().toLowerCase().replace(/\s+/g,"");}
 function rosterIdcodeFor(nm){var k=normS(nm);if(!k)return "";var m=window.__rosterIdcode||{};return m[k]||"";}
@@ -2252,9 +2280,15 @@ list:function(q){var l=this.all();if(q&&q.mine)l=l.filter(function(r){return r.f
 add:function(r){var l=this.all();r.id=r.id||("r"+Date.now());r.at=r.at||new Date().toISOString();r.status=r.status||"pending";l.push(r);this.save(l);
 // 云端优先：失败自动重试2次
 try{if(window.Cloud&&window.Cloud.ready()){
-window.SihuoSync&&window.SihuoSync.pushReq(r,2);
+// 写入 promise 挂成不可枚举属性：不落 localStorage，供 __submitFeedback 真等云端结果
+var _p=window.SihuoSync?window.SihuoSync.pushReq(r,2,true):Promise.resolve(false);
+Object.defineProperty(r,"__push",{value:_p,enumerable:false,configurable:true,writable:true});
 window.Cloud.pull().then(function(d){if(d&&d.people){PEOPLE=d.people;TASKS=d.tasks;SUBS=d.subs;}try{if(d&&d.reqs&&window.SihuoBridge.importReqs)d.reqs.forEach(function(x){window.SihuoBridge.importReqs(x);});}catch(e){}try{softRefresh();}catch(e){}});
-}else{window.SihuoSync&&window.SihuoSync.markPending(r.id,"cloud-not-ready");}
+}else{
+window.SihuoSync&&window.SihuoSync.markPending(r.id,"cloud-not-ready");
+Object.defineProperty(r,"__push",{value:Promise.resolve(false),enumerable:false,configurable:true,writable:true});
+__fbDiagPush&&__fbDiagPush({at:new Date().toISOString(),ok:false,step:"cloud-not-ready",id:r.id,type:r.type||"",to:r.to||"",cloudOK:!!window.cloudOK});
+}
 }catch(e){try{window.SihuoSync&&window.SihuoSync.markPending(r.id,"exception");}catch(_e){}}
 return r;},
 // 申请状态机：改本机数组后 _save 落盘并刷红点
@@ -2267,6 +2301,110 @@ del:function(id){var cu="";try{var _r=findReqRec(id);cu=_r?reqCloudId(_r):"";}ca
 this.save(this.all().filter(function(r){return !reqIdHit(r,id);}));
 try{if(window.SihuoSync&&window.SihuoSync.done)window.SihuoSync.done(id);}catch(e){}
 try{if(window.Cloud&&window.Cloud.ready()&&window.Cloud.delReq&&cu)window.Cloud.delReq(cu).catch(function(){});}catch(e){}}
+};
+// 反馈/申请写云端诊断：记录真实 error（含 code/details/hint），失败弹页面内浮层便于手机截图
+function __fbDiagPush(rec){
+try{var d=window.__fbDiag||(window.__fbDiag=[]);d.unshift(rec);if(d.length>10)d.length=10;}catch(_e){}
+try{if(window.__showFbDiag&&!rec.ok)window.__showFbDiag();}catch(_e){}
+}
+// 网络探测：直连网关健康检查，区分"请求没到数据库"与"数据库拒绝了"
+window.__netProbe=function(){
+var cfg=window.SB_CONFIG||{},k=String(cfg.anonKey||""),u=String(cfg.url||"").replace(/\/$/,"");
+var out={at:new Date().toISOString(),url:u,keyHead:k.slice(0,18),overriddenByLocal:(window.__sbDiag||{}).overriddenByLocal||false,probes:[]};
+var one=function(label,path,opts){
+return fetch(u+path,opts).then(function(r){
+return r.text().then(function(b){out.probes.push({label:label,status:r.status,body:String(b||"").slice(0,220),cors:r.headers.get("access-control-allow-origin")||""});});
+}).catch(function(e){out.probes.push({label:label,status:"fetch-failed",err:String((e&&e.message)||e)});});
+};
+// 收件探针：走 SDK 带当前会话（有 JWT 就是登录态，无则 anon），看 RLS 放不放行 applies
+var inbox=function(){return new Promise(function(res){try{
+if(!window.SB){out.probes.push({label:"反馈收件(SDK)",status:"no-sdk"});return res();}
+Promise.resolve(window.SB.from("applies").select("id,status,data").limit(5)).then(function(r){
+var rows=(r&&Array.isArray(r.data))?r.data:[];
+out.probes.push({label:"反馈收件(SDK)",status:(r&&r.error)?("err:"+(r.error.code||r.error.message)):"200",rows:rows.length,feedback:rows.filter(function(x){return x&&x.data&&x.data.type==="feedback";}).length});res();
+},function(e){out.probes.push({label:"反馈收件(SDK)",status:"fetch-failed",err:String(e)});res();});
+}catch(e){out.probes.push({label:"反馈收件(SDK)",status:"exception",err:String(e)});res();}});};
+// 写预检：POST 前浏览器必发 OPTIONS，只测这个不插数据；GET 全绿但写入照样可能挂在这
+var preflight=function(){return fetch(u+"/rest/v1/applies",{method:"OPTIONS",headers:{
+"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"apikey,authorization,content-type,prefer",
+apikey:k,Authorization:"Bearer "+k
+}}).then(function(r){return r.text().then(function(b){out.probes.push({label:"写预检(OPTIONS)",status:r.status,body:String(b||"").slice(0,220),cors:r.headers.get("access-control-allow-origin")||""});});})
+.catch(function(e){out.probes.push({label:"写预检(OPTIONS)",status:"fetch-failed",err:String((e&&e.message)||e)});});};
+return one("auth健康检查","/auth/v1/health",{headers:{apikey:k,Authorization:"Bearer "+k}})
+.then(function(){return one("rest只读","/rest/v1/people?select=id&limit=1",{headers:{apikey:k,Authorization:"Bearer "+k}});})
+.then(function(){return inbox();})
+.then(function(){return preflight();})
+.then(function(){
+var bad=out.probes.filter(function(p){return p.status===403||String(p.body||"").indexOf("policy_default_denied")>=0||p.status==="fetch-failed";});
+out.ok=!bad.length;
+out.verdict=bad.length?"网络有点晃，暂时没连上～":"连接正常～";
+var sdk=out.probes.filter(function(p){return p.label==="反馈收件(SDK)";})[0];
+out.inboxHint=!sdk?"":(sdk.status!=="200"?"消息收取暂时没成功～":(sdk.rows===0?"暂时还没读到新消息～":"能读到 "+sdk.rows+" 条消息，其中 "+sdk.feedback+" 条反馈～"));
+var pf=out.probes.filter(function(p){return p.label==="写预检(OPTIONS)";})[0];
+out.writeHint=!pf?"":((pf.status===200||pf.status===204)?"发送通道正常～":"发送通道暂时没通，稍后再试～");
+window.__netProbeLast=out;
+try{var d=window.__fbDiag||(window.__fbDiag=[]);d.unshift({at:out.at,ok:false,step:"netProbe",net:out});if(d.length>10)d.length=10;}catch(_e){}
+return out;
+});
+};
+// 探测结果友好摘要：只说通不通，不展示地址、密钥、报文、路径与技术细节
+window.__probeFriendly=function(o){
+if(!o)return "这次没拿到检查结果，稍后再试一次～";
+var names={"auth健康检查":"登录服务","rest只读":"资料读取","反馈收件(SDK)":"消息收取","写预检(OPTIONS)":"发送通道"};
+var lines=["连接检查完成～"],allOK=true;
+(o.probes||[]).forEach(function(p){
+var good=(p.status===200||p.status===204||p.status==="200");
+if(!good)allOK=false;
+lines.push("  "+(names[p.label]||"检查项")+"："+(good?"正常 ✓":"暂时没通"));
+});
+if(o.inboxHint)lines.push("  "+o.inboxHint);
+if(o.writeHint)lines.push("  "+o.writeHint);
+lines.push(allOK?"\n都正常，可以放心用啦～":"\n网络有点晃，稍等一下或换个网络再试～\n内容已经稳稳存在本机，不会丢。");
+return lines.join("\n");
+};
+window.__showFbDiag=function(){
+try{
+var d=window.__fbDiag||[],last=d[0]||{};
+var em=String(((last.error||{}).message)||"");
+var netFail=/Failed to fetch|NetworkError|Load failed/i.test(em)&&!(last.error||{}).code;
+var hint=netFail?"\n刚才网络晃了一下，内容已经稳稳存在本机啦，不会丢～\n稍后联网会自动补传，也可以点「重试补传」马上再试一次。\n点「网络探测」能看看现在恢复没有～\n":"\n内容已经存好啦，稍后再试一次就好～\n";
+var txt="连接小助手\n\n别担心，只是暂时没发出去～"+hint+"\n（最近 "+d.length+" 次小状况）";
+var old=document.getElementById("__fbDiagBox");if(old)old.remove();
+var box=document.createElement("div");box.id="__fbDiagBox";
+box.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(20,26,23,.92);color:#E6EDE8;padding:18px;overflow:auto;font:12px/1.7 monospace;white-space:pre-wrap;word-break:break-all";
+box.innerHTML='<div style="font-weight:700;color:#79E0A0;margin-bottom:10px">连接小助手 🌿</div>'+
+'<pre style="white-space:pre-wrap;word-break:break-all;margin:0 0 14px"></pre>'+
+'<div style="display:flex;gap:6px;margin-bottom:8px"><span id="__fbDiagProbe" style="flex:1;text-align:center;padding:9px 2px;background:#E0A878;color:#141A17;border-radius:10px;font-weight:700">网络探测</span>'+
+'<span id="__fbDiagRetry" style="flex:1;text-align:center;padding:9px 2px;background:#E0A878;color:#141A17;border-radius:10px;font-weight:700">重试补传</span>'+
+'<span id="__fbDiagCopy" style="flex:1;text-align:center;padding:9px 2px;background:#79E0A0;color:#141A17;border-radius:10px;font-weight:700">复制</span>'+
+'<span id="__fbDiagClose" style="flex:1;text-align:center;padding:9px 2px;border:1px solid #4E5A53;border-radius:10px">关闭</span></div>'+
+'<pre id="__fbDiagNet" style="white-space:pre-wrap;word-break:break-all;margin:0;color:#E0A878"></pre>';
+var pre=box.querySelector("pre");pre.textContent=txt;
+document.body.appendChild(box);
+var setTxt=function(v){txt=v;pre.textContent=v;};
+box.querySelector("#__fbDiagProbe").onclick=function(){
+var np=box.querySelector("#__fbDiagNet");np.textContent="探测中…";
+window.__netProbe().then(function(o){var f=window.__probeFriendly(o);np.textContent=f;setTxt(txt+"\n\n"+f);}).catch(function(e){np.textContent="这次没检查成，稍后再试一次～";});
+};
+// 重试补传：把待传队列重推一次，结果直接显示在浮层下半区
+box.querySelector("#__fbDiagRetry").onclick=function(){
+var np=box.querySelector("#__fbDiagNet");np.textContent="补传中…";
+try{Promise.resolve(window.SihuoSync&&window.SihuoSync.pushAll()).then(function(r){
+var s="暂时还没补上去，稍后会自动再试～";
+if(r&&r.ok)s="补传好啦，内容已经上云 ✓";
+else if(r&&r.needLogin)s="先登录一下，再来补传就好～";
+np.textContent=s;if(r&&r.ok)try{toast("已补传 ✓");}catch(_){}
+}).catch(function(e){np.textContent="补传异常："+String(e);});}catch(e){np.textContent="补传异常："+String(e);}
+};
+box.querySelector("#__fbDiagCopy").onclick=function(){try{if(navigator.clipboard)navigator.clipboard.writeText(txt);}catch(_e){}try{toast("已复制 ✓");}catch(_e2){}};
+box.querySelector("#__fbDiagClose").onclick=function(){box.remove();};
+}catch(_e){}
+};
+// 手动跑一次完整写入（不用 UI，直接看诊断）
+window.__testFeedback=function(txt){
+var t=String(txt||"测试反馈 "+Date.now());
+var r={id:"r"+Date.now()+Math.floor(Math.random()*90+10),type:"feedback",from:currentUser||"测试",to:"admin",content:t,at:new Date().toISOString(),status:"pending"};
+return (window.SihuoSync?window.SihuoSync.pushReq(r,0,true):Promise.resolve(false)).then(function(ok){try{toast(ok?"测试反馈写入成功 ✓":"测试反馈写入失败，看诊断浮层");}catch(_e){}return ok;});
 };
 window.SihuoSync={
 PKEY:"sihuo_pending_sync",
@@ -2290,18 +2428,27 @@ saveSubs:function(a){try{localStorage.setItem(this.PSKEY,JSON.stringify(a||[]));
 addPendingSub:function(s){if(!s)return;var a=this.allSubs();s.__qid=s.__qid||(String(s.id||"s")+"_"+Date.now()+"_"+Math.floor(Math.random()*90+10));if(a.some(function(x){return x.id===s.id&&x.task===s.task&&x.name===s.name;}))return;a.push(s);this.saveSubs(a);this._badge();},
 subsCount:function(){return this.allSubs().length;},
 totalCount:function(){return this.count()+this.allSubs().length;},
-// 推一条申请/反馈到云端
-pushReq:function(r,retry){
+// 推一条申请/反馈到云端：quiet=true 时不弹单条提示，交给补传汇总
+pushReq:function(r,retry,quiet){
 var self=this;
-if(!(window.Cloud&&window.Cloud.ready()&&window.Cloud.addReq)){self.markPending(r.id,"req","cloud-not-ready");return Promise.resolve(false);}
+if(!(window.Cloud&&window.Cloud.ready()&&window.Cloud.addReq)){
+self.markPending(r.id,"req","cloud-not-ready");
+__fbDiagPush({at:new Date().toISOString(),ok:false,step:"cloud-not-ready",id:r.id,type:r.type||"",to:r.to||"",from:r.from||"",cloudOK:!!window.cloudOK,hasSB:!!window.SB});
+if(!quiet&&r.type==="feedback")window.__showFbDiag();
+return Promise.resolve(false);
+}
 var attempt=function(n){
 return Promise.resolve(window.Cloud.addReq(r)).then(function(res){
-if(res&&res.err){throw res.err;}
+if(res&&res.err)throw Object.assign(new Error(res.err.message||"write-failed"),{__raw:res.err,__step:res.step||"addReq"});
 self.done(r.id);return true;
 }).catch(function(e){
 if(n>0){return new Promise(function(done){setTimeout(done,800);}).then(function(){return attempt(n-1);});}
-self.markPending(r.id,"req",(e&&(e.message||e.code))||"write-failed");
-self._warn((r.type==="feedback"?"反馈":"申请")+"只存在本机，没上云",(e&&e.message)||"");
+var raw=e&&e.__raw?e.__raw:e||{};
+self.markPending(r.id,"req",(raw.message||raw.code)||"write-failed");
+__fbDiagPush({at:new Date().toISOString(),ok:false,step:(e&&e.__step)||"addReq",id:r.id,type:r.type||"",to:r.to||"",from:r.from||"",
+cloudOK:!!window.cloudOK,hasSB:!!window.SB,rowHasData:true,
+error:{message:raw.message||String(e&&e.message||""),code:raw.code||"",details:raw.details||"",hint:raw.hint||""}});
+if(!quiet){if(r.type==="feedback")window.__showFbDiag();else self._warn("申请只存在本机，没上云",raw.message||"");}
 return false;
 });
 };
@@ -2365,42 +2512,13 @@ rep.reqTotal=reqs.length;
 var logs=[];try{logs=JSON.parse(localStorage.getItem("sihuo_submit_logs")||"[]")||[];}catch(e){}
 rep.logTotal=logs.length;
 var chain=Promise.resolve();
-var _UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// 申请/反馈补传：与首次提交共用 pushReq→addReq 一条路径，不再给短 id 换 UUID 生成第二行
 reqs.forEach(function(r){
 chain=chain.then(function(){
-var row={name:r.from||r.name||"",realname:r.real||r.realname||"",task:r.task||"",person:r.person||"",status:r.status||"pending",read_by_applicant:(r.resultSeen===true),data:r};
-var id=String(r.id||"");
-var useId=_UUID.test(id);           // 本地id本身是标准UUID → 直接upsert
-if(useId){
-row.id=id;
-}else{
-// 本地id非UUID（如r1797396753317）
-var cid=(r&&typeof r==="object"&&r._cloudId&&_UUID.test(r._cloudId))?r._cloudId:"";
-if(!cid){
-try{cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("00000000-0000-4000-8000-"+Math.random().toString(16).slice(2,14).padEnd(12,"0"));}catch(e){cid="";}
-if(r&&typeof r==="object"){r._cloudId=cid;try{if(typeof ReqStore!=="undefined"&&ReqStore.save)ReqStore.save();}catch(e){}}
-}
-if(cid)row.id=cid;   // 带上合法UUID；若云端id有default，带不带都行，带上可幂等
-useId=true;
-}
-return self.pick("applies",row).then(function(cleanRow){
-var q=useId?window.SB.from("applies").upsert(cleanRow,{onConflict:"id"}):window.SB.from("applies").insert(cleanRow);
-return Promise.resolve(q).then(function(res){
-if(res&&res.error){
-var m=(res.error.message||"")+"";
-// 兜底：万一仍报“找不到列”
-if(/column|schema cache|42703|PGRST204/i.test(m)){
-self._colCache["applies"]=null;
-return self.pick("applies",row).then(function(cleanRow2){
-var q2=useId?window.SB.from("applies").upsert(cleanRow2,{onConflict:"id"}):window.SB.from("applies").insert(cleanRow2);
-return Promise.resolve(q2).then(function(r2){if(r2&&r2.error)throw r2.error;rep.reqOk++;self.done(r.id);});
+return self.pushReq(r,0,true).then(function(ok){
+if(ok)rep.reqOk++;
+else{rep.reqFail++;rep.errs.push("申请"+r.id+":写云端失败");}
 });
-}
-throw res.error;
-}
-rep.reqOk++;self.done(r.id);
-});
-}).catch(function(e){rep.reqFail++;rep.errs.push("申请"+r.id+":"+((e&&e.message)||e));self.markPending(r.id,"req",(e&&e.message)||"");});
 });
 });
 var _seqWarned=false;   // 序列权限错误只提示一次，避免37条刷屏
@@ -2545,6 +2663,7 @@ try{updateBadges();}catch(e){}
 try{render("mail");}catch(e){}
 toast("已删除该记录");
 }
+// 反馈提交：真等云端写入结果再提示，失败弹诊断浮层（不再无条件弹"已提交"）
 window.__submitFeedback=function(){
 var sel=document.getElementById("fbTo");
 var to=(sel&&sel.value)?sel.value:"admin";
@@ -2553,23 +2672,27 @@ var txt=((ta&&ta.value)||"").trim();
 if(!txt){toast("先写点反馈内容吧");return;}
 if(!currentUser){toast("请先登录再提交反馈");return;}
 var rid=(window.__fbReplyTo||"")||"";
-ReqStore.add({type:"feedback",from:currentUser,to:rid?window.__fbReplyFrom:to,content:txt,rootId:rid||undefined});
+var rec=ReqStore.add({type:"feedback",from:currentUser,to:rid?window.__fbReplyFrom:to,content:txt,rootId:rid||undefined});
 if(navigator.vibrate)try{navigator.vibrate(15);}catch(e){}
-toast(rid?("已回复给"+(dispName(window.__fbReplyFrom)||window.__fbReplyFrom||"对方")+" ✓"):("反馈已提交给"+(to==="admin"?"管理员":to==="张厚露"?"总管理员":(dispName(to)||to))+" ✓"));
+var pr=(rec&&rec.__push)||Promise.resolve(false);
+try{toast("发送中…");}catch(e){}
+pr.then(function(ok){
+if(!ok){try{toast("没发出去，已存本机待传，稍后自动补传~");}catch(e){}try{window.__showFbDiag&&window.__showFbDiag();}catch(e2){}return;}
+if(ta)ta.value="";
 window.__fbReplyTo="";window.__fbReplyFrom="";
 window.__fbBoxOpen=true;
+try{toast(rid?("已回复给"+(dispName(rec.to)||rec.to||"对方")+" ✓"):("反馈已提交给"+(to==="admin"?"管理员":to==="张厚露"?"总管理员":(dispName(to)||to))+" ✓"));}catch(e){}
 try{updateBadges();}catch(e){}
-// 在邮箱里回复→刷新邮箱
 if(rid||cur==="mail"){try{render("mail");}catch(e){}}
-else{var _t=document.getElementById("fbText");if(_t)_t.value="";}
+});
 };
 window.SihuoBridge={
 listRequests:function(q){return ReqStore.list(q);},
 sendRequest:function(r){return ReqStore.add(r);},
 replyRequest:function(id,st){ReqStore.set(id,st);},
 onSync:function(cb){window.__reqSync=cb;},
-// 申请导入：云端行按 id 去重并入本机数组
-importReqs:function(r){if(!r||!r.id)return;var l=this.all(),hit=false;for(var i=0;i<l.length;i++){if(String(l[i].id)===String(r.id)||(r._cloudId&&String(l[i]._cloudId||"")===String(r._cloudId))||(l[i]._cloudId&&String(l[i]._cloudId)===String(r.id))){var was=l[i].status||"pending",now=r.status||"pending",seen=l[i].resultSeen,ra=l[i].readAt,rp=l[i].replies;if(now!==was&&now!=="pending")seen=false;l[i]=Object.assign({},l[i],r,{id:String(l[i].id),status:now,resultSeen:seen,readAt:r.readAt||ra,replies:(r.replies&&r.replies.length)?r.replies:rp});if(String(l[i].id)!==String(r.id)&&/^[0-9a-fA-F-]{36}$/.test(String(r.id)))l[i]._cloudId=String(r.id);hit=true;break;}}
+// 申请/反馈导入：云端行按 id 去重并入 ReqStore；用 ReqStore 而非 this（桥对象无 all/save，旧版静默抛错吞掉收件）
+importReqs:function(r){if(!r||!r.id)return;var l=ReqStore.all(),hit=false;for(var i=0;i<l.length;i++){if(String(l[i].id)===String(r.id)||(r._cloudId&&String(l[i]._cloudId||"")===String(r._cloudId))||(l[i]._cloudId&&String(l[i]._cloudId)===String(r.id))){var was=l[i].status||"pending",now=r.status||"pending",seen=l[i].resultSeen,ra=l[i].readAt,rp=l[i].replies;if(now!==was&&now!=="pending")seen=false;l[i]=Object.assign({},l[i],r,{id:String(l[i].id),status:now,resultSeen:seen,readAt:r.readAt||ra,replies:(r.replies&&r.replies.length)?r.replies:rp});if(String(l[i].id)!==String(r.id)&&/^[0-9a-fA-F-]{36}$/.test(String(r.id)))l[i]._cloudId=String(r.id);hit=true;break;}}
 if(!hit){var now2=r.status||"pending";for(var j=0;j<l.length;j++){var x=l[j];if(!x||x._cidSkip)continue;
 if(String(x.from||"")!==String(r.from||""))continue;
 if(String(x.person||x.to||"")!==String(r.person||r.to||""))continue;
@@ -2581,17 +2704,17 @@ var seen2=x.resultSeen,ra2=x.readAt,rp2=x.replies;
 if(now2!=="pending")seen2=false;
 l[j]=Object.assign({},x,r,{id:String(x.id),_cloudId:(/^[0-9a-fA-F-]{36}$/.test(String(r.id))?String(r.id):x._cloudId||""),status:now2,resultSeen:seen2,readAt:r.readAt||ra2,replies:(r.replies&&r.replies.length)?r.replies:rp2});
 hit=true;break;}}
-if(!hit){if(r.status&&r.status!=="pending")r.resultSeen=false;l.push(r);}this.save(l);setTimeout(function(){try{ReqStore.sweepMine();}catch(e){}},800);}
+if(!hit){if(r.status&&r.status!=="pending")r.resultSeen=false;l.push(r);}ReqStore.save(l);setTimeout(function(){try{window.SihuoBridge.sweepMine();}catch(e){}},800);}
 ,sweepMine:function(){
 try{
 var me=currentUser;if(!me)return;
-var l=this.all(),keep=[],del=[];
+var l=ReqStore.all(),keep=[],del=[];
 l.forEach(function(r){
 var st=r.status||"pending";
 if(st!=="pending"&&r.resultSeen===true&&String(r.from||"")===String(me))del.push(r);else keep.push(r);
 });
 if(!del.length)return;
-this.save(keep);
+ReqStore.save(keep);
 var UUID=/^[0-9a-fA-F-]{36}$/i;
 del.forEach(function(r){
 var id=String(r.id||""),cid=String(r._cloudId||"");
@@ -2754,17 +2877,18 @@ body.innerHTML=
 '<div style="height:'+((window.__chartType==="bar"||window.__chartType==="line"||!window.__chartType)?Math.min(460,Math.max(300,(window.__statSelectedTasks&&window.__statSelectedTasks.length||TASKS.length)*44+80)):340)+'px;position:relative"><canvas id="chartModalCanvas" style="width:100%;height:100%;display:block"></canvas></div>'+
 '<div style="display:flex;gap:8px;margin-top:10px"><span class="btn s g" id="chartExportPng" style="flex:1 1 0;text-align:center">⇩ 导出图表(PNG)</span><span class="btn s" data-mdclose="1" style="flex:1 1 0;text-align:center">关闭</span></div>';
 mask.style.display="flex";
-function paint(){try{
+// 预览弹层：显示后下一帧就画，尺寸未就绪只短等几帧（旧版等 60ms 再等 120ms，容易像要刷两次）
+function paint(n){try{
 var sel=window.__statSelectedTasks||[];
 var show=sel.length?TASKS.filter(function(t){return sel.indexOf(t.title)>=0}):TASKS;
 var labels=show.map(function(t){return t.title});
 var data=show.map(function(t){return SUBS.filter(function(s){return s.task===t.title}).length;});
 if(!labels.length){labels=["无数据"];data=[0];}
 var c=document.getElementById("chartModalCanvas");
-if(c&&(c.clientWidth<10||c.clientHeight<10)){setTimeout(paint,120);return;}
+if(c&&(c.clientWidth<10||c.clientHeight<10)){if((n||0)<10)setTimeout(function(){paint((n||0)+1);},50);return;}
 renderChart("chartModalCanvas",window.__chartType||"bar",labels,data,"交件数");
 }catch(e){}}
-setTimeout(paint,60);
+requestAnimationFrame(function(){requestAnimationFrame(function(){paint();});});
 Array.prototype.forEach.call(body.querySelectorAll("[data-chartpick]"),function(d){
 d.onclick=function(ev){if(ev.__sgHandled)return;ev.__sgHandled=true;
 window.__chartType=d.getAttribute("data-chartpick");statChartReady=true;
@@ -3322,9 +3446,16 @@ if(page==="gate"){try{var _st=refreshStats();seen.gateDone=(_st.total>0&&_st.don
 seenSet(seen);updateBadges();
 }
 // 图表渲染：内联 Chart.js 按类型画到 canvas，可导出 PNG
+// 画图表：同画布同数据同尺寸重复调用直接跳过，避免多次触发时销毁重建造成"卡一下才出图"
 function renderChart(id,type,labels,data,title){
 var cv=document.getElementById(id);if(!cv||typeof window.Chart==="undefined")return;
 labels=labels||[];data=data||[];
+try{
+var _sig=id+"|"+(type||"")+"|"+(title||"")+"|"+labels.join(",")+"|"+data.join(",")+"|"+cv.clientWidth+"x"+cv.clientHeight+"|"+(document.documentElement.getAttribute("data-theme")||"");
+window.__chartSig=window.__chartSig||{};
+if(window.__chartSig[id]===_sig&&window.__chartInsts&&window.__chartInsts[id]&&window.__chartInsts[id].canvas===cv&&cv.isConnected)return;
+window.__chartSig[id]=_sig;
+}catch(_sigE){}
 var PAL=["#A8C4BA","#F3C6A8","#C77B6A","#8E9BC0","#E8D9A0","#D9B56A","#7FA192"];
 var BASE="#EDE3E8";                       /* 底环/底槽统一浅色 */
 var isPie=(type==="pie"||type==="doughnut");
@@ -3546,12 +3677,23 @@ folder("任务勾选（"+TASKS.length+"）","statCk",
 (isLoggedIn()?(window.__fbComposerHTML?window.__fbComposerHTML():''):'');
 }
 }else if(id==="list"){
+// 舱单未登录空态：专属插画卡片，只给去登录，不复用统计/邮箱的注册引导
+if(!isLoggedIn()){
+h='<div class="hero" style="background:linear-gradient(135deg,var(--hero-list-a) 0%,var(--hero-list-b) 100%)"><div class="bars">'+bars()+'</div><div class="hero-top"><b>04 舱 单</b><span>需登录</span></div><div class="hero-face">'+'（'+face("list-hero")+'）'+'</div><div class="cap">舱单 · 人员册<span>登录后可见</span></div></div>'+
+'<div class="card roster-empty">'+
+'<div class="re-deco"><span class="re-sheet s1"></span><span class="re-sheet s2"></span><span class="re-sheet s3"></span><span class="re-star">✦</span></div>'+
+'<div class="re-badge">仅已登录成员</div>'+
+'<div class="re-title">人员册还没翻开～</div>'+
+'<div class="re-desc">名单信息只对已登录成员开放，登录后就能看到姓名、学号、联系方式和交件情况啦</div>'+
+'<div class="re-chips"><span>姓名</span><span>学号</span><span>联系方式</span><span>交件情况</span></div>'+
+'<span class="re-go" id="listLoginBtn">去登录 →</span></div>';
+}else{
 h='<div class="hero" style="background:linear-gradient(135deg,var(--hero-list-a) 0%,var(--hero-list-b) 100%)"><div class="bars">'+bars()+'</div><div class="hero-top"><b>04 舱 单</b><span>人员册</span></div><div class="hero-face">'+'（'+face("list-hero")+'）'+'</div><div class="cap">舱单 · 人员册<span>'+esc(PEOPLE.length+' 人')+'</span></div></div>'+'<div class="card"><div class="ct"><span class="ttl">舱单 · 人员册</span><span class="face">'+face("list")+'</span></div>'+
 (admin?'<div style="margin-bottom:10px;display:flex;flex-direction:column;gap:8px;width:100%"><input class="io" id="p-name" placeholder="姓名" style="width:100%;min-width:0"><input class="io" id="p-tag" placeholder="备注" style="width:100%;min-width:0"></div><div style="margin-bottom:10px"><span class="btn p" id="b-add" style="display:block;width:100%;text-align:center;padding:12px 0">＋ 添加成员</span></div><div class="on-off"><span class="ttl">允许修改已交任务</span><div class="sw'+(allowEdit?" y":"")+'" id="swEdit"></div></div>'+
 '<div style="margin-top:8px"><span class="btn s" id="b-editTasks" style="display:block;width:100%;text-align:center;box-sizing:border-box">可修改任务：'+editTaskLabel()+'</span></div>'+
 (allowEdit?'<div class="mut" style="margin-top:6px">'+(editTaskIds.length?'当前只放开：'+editTaskLabel()+'——对应成员可对这两个任务重新交件，覆盖原记录。':'未指定任务时，默认所有在发任务都可修改。')+'</div>':'')+
 '<div class="on-off" style="margin-top:8px"><span class="ttl">允许口令注册（名单外可凭注册口令申请）</span><div class="sw'+(enrollOn()?" y":"")+'" id="swEnroll"></div></div>'+
-'<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><input class="io" id="enrollKeyIn" placeholder="入册口号（云端统一，改一次全网生效）" value="'+esc(getEnrollKey())+'" style="flex:1"><span class="btn s p" id="b-saveEnrollKey">保存口号</span></div>'+
+'<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><input class="io" id="enrollKeyIn" placeholder="不改就留空；输入新口号可覆盖（当前值不回显）" style="flex:1"><span class="btn s p" id="b-saveEnrollKey">保存口号</span></div>'+
 '<div class="mut" style="margin-top:6px">'+(enrollOn()?'口令注册已开启：注册口令输对 或 姓名在名单上，满足一个即可提交申请，等你审核。':'口令注册已关闭：只有名单上的成员能提交注册申请。')+'</div>'+
 '<div class="on-off" style="margin-top:10px"><span class="ttl">注册需管理员审核</span><div class="sw'+(reviewOn()?" y":"")+'" id="swReview"></div></div>'+
 '<div class="mut" style="margin-top:6px">'+(reviewOn()?'审核开启：新注册的人要你在下方「待审核」点【通过】后才能登录。':'审核已关闭（免审核）：新注册的人填完信息即可直接登录，不用你逐个通过。名单判断不受影响，仍只放名单内或口令正确的人。')+'</div>'+
@@ -3562,6 +3704,7 @@ h='<div class="hero" style="background:linear-gradient(135deg,var(--hero-list-a)
 +'<div id="mbrBoard">'+(isLoggedIn()?memberSituationHTML():'<div class="mut">登录后查看成员情况。</div>')+'</div></div>'
 +'<div class="card" style="margin-top:8px"><div class="ct"><span class="ttl">舱单 · 排行榜</span><span class="face">'+face("list-rank")+'</span></div>'
 +'<div id="rankBoard">'+(isLoggedIn()?rankBoardHTML():'<div class="mut">登录后查看交件排行榜。</div>')+'</div></div>';
+}
 }else if(id==="mail"){
 if(!isLoggedIn()){
 h='<div class="hero" style="background:linear-gradient(135deg,var(--hero-mail-a) 0%,var(--hero-mail-b) 100%)"><div class="bars">'+bars()+'</div><div class="hero-top"><b>05 邮 箱</b><span>需登录</span></div><div class="hero-face">'+'（'+face("mail-hero")+'）'+'</div>'+'<div class="cap">邮箱 · 先登录<span>登录后可用</span></div></div>'+
@@ -3666,7 +3809,7 @@ return '<div class="att" style="flex-direction:column;align-items:stretch;gap:2p
 '<div data-fbbody="'+esc(r.id)+'" style="'+(openNow?'':'display:none;')+'">'+bodyHtml+'</div>'+'</div>';
 }).join(""):'<div class="mut">还没有反馈</div>';
 // 提交框已移到“统计”页（④ 提交反馈）
-return '<div class="card"><div class="ct"><span class="ttl">反馈</span><span class="face">'+('（'+face("mail-req")+'）')+'</span><span class="btn s g" data-maildiag="1" style="margin-left:auto">云端自检</span></div>'+
+return '<div class="card"><div class="ct"><span class="ttl">反馈</span><span class="face">'+('（'+face("mail-req")+'）')+'</span><span class="btn s" data-netprobe="1" style="margin-left:auto">网络探测</span></div>'+
 '<div class="mut" style="font-size:10px;margin:2px 0 6px">提交入口在「统计 → ④ 提交反馈」；这里是收发记录'+(isSuper?'':('（'+(!admin&&!isLeader(me)&&ls.length?'普通成员 → 可发给组长或'+(fbAdminExists()?'管理员':'总管理员'):isLeader(me)?'组长 → 反馈给'+(fbAdminExists()?'管理员':'总管理员'):'管理员 → 反馈给总管理员')+'）'))+'。</div>'+
 folder("反馈记录（"+list.length+"）","fbBox",listHtml,!!window.__fbBoxOpen)+'</div>';
 })();
@@ -3737,8 +3880,8 @@ h='<div class="hero" style="background:linear-gradient(135deg,var(--hero-adm-a) 
 '</div></div>'+
 '<div style="margin-top:12px"><span class="btn p s pub-go" id="b-pub">发 布</span></div>'+
 '<div style="margin-top:10px">'+(TASKS.length?TASKS.map(function(x){return'<div class="att"><span class="tagx">'+(x.open!==false?"在发":"已停")+'</span><span style="flex:1">'+esc(x.title)+'</span><span class="btn s" data-tog="'+esc(x.id)+'">'+(x.open!==false?"停发":"开")+'</span>'+((window.__rejectAllSet&&window.__rejectAllSet[x.title])?'<span class="btn s is-dis" title="这次作业已全部退回过，不能再退">已全部退回 ✓</span>':'<span class="btn s g" data-rejectall="'+esc(x.title)+'" title="退回这次作业的所有提交（保留提交记录）">退回全部</span>')+(x.open===false?'<span class="btn s g" data-taskdel="'+esc(x.id)+'" title="删除任务">✕</span>':'')+'</div>';}).join(""):'<div class="mut">还没发布</div>')+'</div></div>'+
-'<div class="card"><div class="ct"><span class="ttl">管理员授权</span><span class="face">'+'（'+face("admin-pub")+'）'+'</span></div>'+
-'<div class="mut">可授予称号（组长 / 劳模 / 新人等），称号显示在名字旁，可改可撤回。你无法取消自己的管理员身份。<br>标「名单外」＝注册了但不在舱单名册里（可能是误注册），点「移出」即可清掉。</div>'+
+'<div class="card"><div class="ct"><span class="ttl">成员称号 · 审核</span><span class="face">'+'（'+face("admin-pub")+'）'+'</span></div>'+
+'<div class="mut">可授予称号（组长 / 劳模 / 新人等），称号显示在名字旁，可改可撤回，只是展示用、跟权限无关。<br>标「名单外」＝注册了但不在舱单名册里（可能是误注册），点「移出」即可清掉。</div>'+
 '<div id="adminList" style="margin-top:6px"><div class="mut">加载中…</div></div>'+
 '<style>#adminList .person{padding:3px 2px;min-height:0;line-height:1.3;align-items:center;flex-wrap:nowrap;gap:6px}'
 + '#adminList .person .av{width:22px;height:22px;font-size:10px;flex:0 0 auto}'
@@ -3757,7 +3900,7 @@ h='<div class="hero" style="background:linear-gradient(135deg,var(--hero-adm-a) 
 '<input class="io" id="a-name" type="text" placeholder="姓名" autocomplete="username" style="margin-bottom:8px">'+
 '<input type="password" tabindex="-1" aria-hidden="true" autocomplete="username" style="position:absolute;width:0;height:0;opacity:0;pointer-events:none;border:0;padding:0;margin:0" ><input class="io" id="a-pass" type="password" placeholder="登录密码" autocomplete="new-password">'+
 '<div class="lc-e" id="lockErr"></div>'+
-'<span class="btn p" id="login">进入管理</span>'+
+'<span class="btn p" id="login">进入账号</span>'+
 '</div><div class="lk-col lk-side">'+
 '<div id="cloudLoginBox">'+
 '<div class="mut" style="font-size:12px;margin-bottom:8px">云端登录</div>'+
@@ -4153,7 +4296,7 @@ if(p&&(p.idcode||p.contact||p.real))return p;
 var real=realOf(nm)||"";var uid="";
 try{var pp=(PEOPLE||[]).filter(function(x){return x.name===nm;})[0];if(pp&&pp.user_id)uid=pp.user_id;}catch(e){}
 if(!real&&!uid)return p;
-return Promise.resolve(window.SB&&window.SB.from("profiles").select("*")
+return Promise.resolve(window.SB&&window.SB.from("profiles_public").select("*")
 .or("realname.eq."+real+(uid?",user_id.eq."+uid:""))
 .maybeSingle().then(function(r2){
 return (r2&&r2.data)?norm.profiles(r2.data):p;
@@ -4230,7 +4373,7 @@ window.SB.from("profiles").update({groups:gs,leader:ld}).eq("name",nm).then(func
 }
 function pullGroupCloud(){
 if(!window.SB||!window.SB.from)return Promise.resolve(null);
-return window.SB.from("profiles").select("name,groups,leader").then(function(r){
+return window.SB.from("profiles_public").select("name,groups,leader").then(function(r){
 var rows=(r&&r.data)||[];if(!rows.length)return null;
 var byName={};window.GROUPS.forEach(function(g){byName[g.name]={name:g.name,leaders:[],members:[]};});
 rows.forEach(function(p){(p.groups||[]).forEach(function(gn){if(!byName[gn])byName[gn]={name:gn,leaders:[],members:[]};});});
@@ -4649,7 +4792,7 @@ if(eggTimer)clearTimeout(eggTimer);
 eggTimer=setTimeout(function(){var _h2=document.getElementById("lcHint");if(_h2)_h2.innerHTML='密码是 123456 (¬‿¬)　·　或用下方姓名+登录密码';},4600);
 };
 var fail=function(msg){
-var e=document.getElementById("lockErr");if(e)e.textContent=msg||"(>_<) 姓名或密码不对，或本账号无管理权限";
+var e=document.getElementById("lockErr");if(e)e.textContent=msg||"(>_<) 姓名或密码不对，再想想~";
 var b1=document.getElementById("a-pass"),b2=document.getElementById("a-name");
 [b1,b2].forEach(function(box){if(box){box.classList.add("shake");box.value="";setTimeout(function(){box.classList.remove("shake");},320);}});
 if(b2)b2.focus();
@@ -4658,29 +4801,37 @@ var done=function(ok){
 if(ok){
 admin=true;setEverAdmin();if(getAutoAdmin())setAutoAdmin(true);navLock=false;sweeping=false;if(pendingNav){clearTimeout(pendingNav);pendingNav=null;}
 try{sessionStorage.setItem("sihuo_admin_authed","1");try{if(window.__acTick)window.__acTick();}catch(e){}}catch(e){}
-toast("进来了 ✓");go("admin");
+toast("进来了 ✓");enterAdminUI();
 }else{
 fail((val===FAKE_ADMIN_PASS)?"(¬‿¬) 上当啦～123456 不管用，请用你自己的姓名和登录密码":"");
 }
 };
 var legacyOk=function(){return (val&&val===getAdminPass())||checkTempPass(val);};
 if(!String(nm).trim()){ fail("(>_<) 请先填写姓名"); return; }
-// 本机登录 = 姓名 + 登录密码（与云端同一个密码）
+// 锁卡姓名登录：与用户云端登录同口径；管理员账号进管理，普通成员进普通态
 if(window.Cloud&&window.Cloud.ready()&&window.Cloud.signInByName){
 window.Cloud.signInByName(nm,val).then(function(r){
 if(r&&r.ok){
-currentUser=(r.name||nm).trim();try{refreshAcctBtn();}catch(e){}
-return done(true);
+var rn=(r.name||nm).trim();
+if(r.is_admin===true){currentUser=rn;try{refreshAcctBtn();}catch(e){}return done(true);}
+// 普通成员：写本机账号与放行标记，回到今日货单（和用户云端登录一样）
+try{var _a=getAcct()||{};_a.name=rn;_a.pending=false;_a.is_admin=false;setAcct(_a);}catch(e){}
+try{addApprovedLocal(rn);}catch(e){}
+currentUser=rn;try{refreshAcctBtn();}catch(e){}
+try{updateBadges();}catch(e){}
+toast("登录成功 ✓");
+try{go("gate");}catch(e){try{backHome();}catch(e2){}}
+return;
 }
 var rs=r&&r.reason;
 if(val===FAKE_ADMIN_PASS)showEgg(); /* 登录没通过、且填的是123456 → 弹彩蛋 */
 if(rs==="no_email")fail("(>_<) 该姓名还没绑定邮箱，请先用云端登录一次");
-else if(rs==="not_admin")fail("(>_<) 这个账号还不是管理员，找主管理员授权");
+else if(rs==="pending")fail("(>_<) 账号还在待审核，等管理员通过后再来");
 else if(rs==="email_not_confirmed")fail("(>_<) 邮箱还没验证，请先去邮箱点确认链接");
 else if(rs==="no_name")fail("(>_<) 找不到这个姓名，注意要和名单里一致");
 else if(rs==="error")fail("(>_<) 登录失败："+((r&&r.msg)||"网络或数据库异常"));
 else if(rs==="credentials")fail("(>_<) 密码不对（用你云端登录的那个密码）");
-else fail("(>_<) 姓名或密码不对，或本账号无管理权限");
+else fail("(>_<) 姓名或密码不对，再想想~");
 }).catch(function(){ legacyFallback(); });
 }else{ legacyFallback(); }
 function legacyFallback(){
@@ -4689,12 +4840,11 @@ if(legacyOk()&&!getAdminPassRaw())return done(true);
 fail("(>_<) 云端未连接，无法本机登录");
 }
 };
-// 本机登录：点入口 → 聚焦姓名框、收起云端区、改提示
+// 本机登录入口：点一下只聚焦姓名框并改提示，云端区始终保留（管理员走云端、普通成员走本机）
 var ll=document.getElementById("localLogin");
 if(ll)ll.onclick=function(){
 var p=document.getElementById("a-name"); if(p)p.focus();
-var box=document.getElementById("cloudLoginBox"); if(box)box.style.display="none";
-var hint=document.getElementById("lcHint"); if(hint)hint.innerHTML='本机登录：输入姓名 + 登录密码（与云端同一个）　·　密码是 123456 (¬‿¬)';
+var hint=document.getElementById("lcHint"); if(hint)hint.innerHTML='本机登录：普通成员输姓名 + 登录密码（和用户云端登录一样）；管理员请用下方云端登录';
 };
 // 云端管理员登录：邮箱+密码 → Supabase Auth 建立会话 → 服务端判管理员 → 放行
 var clg=document.getElementById("cloudLogin");
@@ -4713,18 +4863,9 @@ if(window.Cloud.myName){window.Cloud.myName().then(function(nm){if(nm){currentUs
 admin=true;setEverAdmin();if(getAutoAdmin())setAutoAdmin(true);navLock=false;sweeping=false;if(pendingNav){clearTimeout(pendingNav);pendingNav=null;}
 try{sessionStorage.setItem("sihuo_admin_authed","1");try{if(window.__acTick)window.__acTick();}catch(e){}}catch(e){}
 if(ce)ce.textContent="";
-toast("云端已登录（主管理员），进来了 ✓");go("admin");
+toast("云端已登录，进来了 ✓");enterAdminUI();
 }else{
 var reason=(r&&r.reason)||"error";
-// 被授权管理员(非主管理员)：登录成功但只进普通态，须走本机登录进管理
-if(reason==="admin_local_only"){
-if(window.Cloud.myName){window.Cloud.myName().then(function(nm){if(nm){currentUser=nm;try{refreshAcctBtn();}catch(e){}}});}
-if(ce)ce.textContent="";
-toast("你是管理员，请点「本机登录」输本机口令进入管理模式");
-var box=document.getElementById("cloudLoginBox"); /* 收起云端区，露出本机口令框 */
-setTimeout(function(){ if(box)box.style.display="none"; var p=document.getElementById("a-pass"); if(p)p.focus(); },300);
-finish();return;
-}
 var msg=reason==="email_not_confirmed"?"邮箱还没确认，请先去邮箱点确认链接（E_LOGIN）"
 : reason==="credentials"?"账号或密码不对（E_LOGIN）"
 : reason==="not_admin"?"这个账号不是管理员（E_AUTH）"
@@ -4736,7 +4877,7 @@ var bp=document.getElementById("cl-pass");if(bp){bp.classList.add("shake");bp.va
 finish();
 }).catch(function(){if(ce)ce.textContent="登录失败，稍后再试";finish();});
 };
-// 说明：已登录的管理员仍会看到锁卡弹一次，点「进入管理」即放行（服务端 amIAdmin 判定， 不看密码框），故“输什么都进、不
+// 说明：已登录的管理员仍会看到锁卡弹一次，点「进入账号」即放行（服务端 amIAdmin 判定， 不看密码框），故“输什么都进、不
 var badd=document.getElementById("b-add");
 if(badd)badd.onclick=function(ev){
 if(ev&&ev.__sgHandled)return;if(ev)ev.__sgHandled=true;
@@ -4808,7 +4949,7 @@ if(n!==n2){if(err)err.textContent="两次新口令不一致";return;}
 setAdminPass(n);window.__adminMustChpw=false;cpClose();toast("管理口令已修改，下次进管理用新口令 ✓");
 };
 };
-// 管理员授权区块：拉取成员管理员名单并渲染
+// 成员称号与审核区块：拉取成员资料并渲染（称号只做展示，审核与移出走云端）
 (function renderAdminAuth(){
 var box=document.getElementById("adminList");if(!box)return;
 if(!(window.Cloud&&Cloud.ready&&Cloud.ready())){box.innerHTML='<div class="mut">未接云端时无法授权（本机单机模式，所有人默认可管）。</div>';return;}
@@ -4841,7 +4982,7 @@ else if(!inRoster&&isSelf){badge='<span class="tagx" style="border-color:var(--p
 if(m.pending && !m.is_admin && !isSelf){
 btn='<span class="btn s p" data-appr="'+esc(m.name)+'">通过</span><span class="btn s g" data-rej="'+esc(m.name)+'">驳回</span>'+btn;
 }
-// 管理员授权卡片：只显示名字+称号+按钮
+// 成员称号卡片：只显示名字+称号+按钮
 return '<div class="person"><span class="av">'+esc(String(m.name).charAt(0))+'</span>'
 + '<span class="nm">'+esc(m.name)+'</span>'+badge+(isSelf?'<span class="tagx" style="border-color:var(--line);color:var(--gray)">我自己</span>':'')
 + '<span class="act">'+btn+'</span></div>';
@@ -4862,6 +5003,7 @@ askConfirm({title:"撤回称号？",msg:"撤回「"+nm+"」的称号？",okText:
 onOk:function(){
 Cloud.setMemberTitle(nm,"").then(function(res){
 if(res==="ok"){toast("已撤回「"+nm+"」的称号");renderAdminAuth();}
+else if(res==="err:not_admin"){toast("当前不是管理员会话，先用管理员账号登录~");}
 else {toast("撤回失败："+res);}
 });
 }});
@@ -4873,6 +5015,8 @@ Cloud.setMemberTitle(nm,t).then(function(res){
 if(res==="ok"){toast("已给「"+nm+"」授予称号「"+t+"」 ✓");renderAdminAuth();}
 else if(res==="err:no_such_user"){toast("这个成员还没注册");}
 else if(res==="err:no_cloud"){toast("未接云端，无法设置称号");}
+else if(res==="err:not_admin"){toast("当前不是管理员会话，先用管理员账号登录~");}
+else if(res==="err:dup_name"){toast("有重名成员，先改一下名单里的名字");}
 else if(res&&res.indexOf("title")>=0){toast("云端缺 title 字段，请先跑一次称号SQL（见提示）");}
 else {toast("设置失败："+res);}
 });
@@ -4889,6 +5033,7 @@ askConfirm({title:"撤回称号？",msg:"撤回「"+nm+"」的称号？",okText:
 onOk:function(){
 Cloud.setMemberTitle(nm,"").then(function(res){
 if(res==="ok"){toast("已撤回「"+nm+"」的称号");renderAdminAuth();}
+else if(res==="err:not_admin"){toast("当前不是管理员会话，先用管理员账号登录~");}
 else {toast("撤回失败："+res);}
 });
 }});
@@ -5086,7 +5231,7 @@ var bsek=document.getElementById("b-saveEnrollKey");
 if(bsek)bsek.onclick=function(ev){
 if(ev&&ev.__sgHandled)return;if(ev)ev.__sgHandled=true;
 var v=((document.getElementById("enrollKeyIn")||{}).value||"").trim();
-if(!v)return toast("口号不能为空","err");
+if(!v)return toast("请输入新口号（留空表示不修改）","err");
 setEnrollKey(v);
 var _cloud=(window.SB&&window.Cloud&&window.Cloud.ready&&window.Cloud.ready());
 toast(_cloud?"入册口号已更新，所有设备同步生效 ✓":"入册口号已更新（云端未连接，仅本机生效）");
@@ -5105,6 +5250,9 @@ var slb=document.getElementById("statLoginBtn");
 if(slb)bindPress(slb,function(){try{showAcctModal(function(){var _a=getAcct();if(_a)currentUser=_a.name;refreshAcctBtn();render("stat");toast("登录成功 ✓");});}catch(e){}});
 var mlb=document.getElementById("mailLoginBtn");
 if(mlb)bindPress(mlb,function(){try{showAcctModal(function(){var _a=getAcct();if(_a)currentUser=_a.name;refreshAcctBtn();render("mail");toast("登录成功 ✓");});}catch(e){}});
+// 舱单去登录：只开登录弹窗，不引导注册
+var llb=document.getElementById("listLoginBtn");
+if(llb)bindPress(llb,function(){try{showAcctModal(function(){var _a=getAcct();if(_a)currentUser=_a.name;refreshAcctBtn();render("list");toast("登录成功 ✓");});}catch(e){}});
 Array.prototype.forEach.call(v.querySelectorAll("[data-range]"),function(b){b.onclick=function(){window.__statRange=b.getAttribute("data-range");window.__statRerenderScope=true;render("stat");toast("范围："+b.textContent);};});
 var sg=document.getElementById("statGen");
 if(sg)sg.onclick=function(ev){
@@ -5226,6 +5374,14 @@ try{updateBadges();}catch(e){}
 try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t);}catch(e){}
 }
 }).catch(function(e){alert("自检出错（"+ErrCode.of(e).code+"）");b.textContent="云端自检";});
+};});
+// 常驻网络探测：邮箱页点一下即跑 __netProbe，结果落进诊断浮层（手机可截图/复制）
+Array.prototype.forEach.call(v.querySelectorAll("[data-netprobe]"),function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();
+b.textContent="探测中…";
+Promise.resolve(window.__netProbe()).then(function(o){
+b.textContent="网络探测";
+try{window.__showFbDiag();}catch(e){alert((o&&o.verdict)||"检查完成～");}
+}).catch(function(e){b.textContent="网络探测";alert("这次没检查成，稍后再试一次～");});
 };});
 Array.prototype.forEach.call(v.querySelectorAll("[data-reqdetail]"),function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();
 var id=b.getAttribute("data-reqdetail");
@@ -5546,14 +5702,15 @@ renderFileList();
 if(fnm){fnm.readOnly=false;fnm.style.opacity="1";fnm.title="直接输入昵称，或点右侧 ▼ 选上次用过的名字";}
 if(wc)wc.style.display="flex";
 }
-function drawStat(){
+// 统计内嵌预览：布局一好就画，尺寸没出来只短等几帧（旧版固定等 250ms 再等 150ms，像卡住要点两次）
+function drawStat(n){
 var sel=window.__statSelectedTasks||[];
 var show=sel.length?TASKS.filter(function(t){return sel.indexOf(t.title)>=0}):TASKS;
 var labels=show.map(function(t){return t.title});var data=show.map(function(t){return SUBS.filter(function(s){return s.task===t.title}).length;});
 if(!labels.length){labels=["无数据"];data=[0];}
 var c=document.getElementById("statChart");
 if(!c)return;
-if(c.clientWidth<10||c.clientHeight<10){setTimeout(drawStat,150);return;}
+if(c.clientWidth<10||c.clientHeight<10){if((n||0)<10)setTimeout(function(){drawStat((n||0)+1);},50);return;}
 renderChart("statChart",window.__chartType||"bar",labels,data,"交件数");
 }
 function lockView(){var v=document.getElementById("view");if(!v)return;v.classList.remove("noScroll");v.style.overflow="";v.style.height="";}
@@ -5573,7 +5730,7 @@ if(!__same){vw.innerHTML=__nh;window.__lastViewHTML=__nh;window.__lastViewId=id;
 try{if(id!==(_prevRenderId||"")){window.scrollTo(0,0);_prevRenderId=id;if(vw)vw.scrollTop=0;}}catch(e){}
 try{if(!__same&&id!==window.__lastAnimId){vw.classList.remove("pageAnim");void vw.offsetWidth;vw.classList.add("pageAnim");window.__lastAnimId=id;}}catch(e){}var p=PAGES.filter(function(x){return x.id===id})[0];document.title=(p?p.tab:"司货")+" · 司货";if(id==="gate")markSeen("gate");if(id==="pick")markSeen("pick");if(id==="mail"){markSeen("mail");try{markMyReqResultsSeen();}catch(e){}}try{syncTabDots();}catch(e){}refreshStamps();refreshAcctBtn();bindView();
 try{if(__lastFacePage!==id){__lastFacePage=id;rowFaceSeq++;reSeed();var _pt=document.getElementById("pet");if(_pt)_pt.textContent=pick(EMO);}if(cur==="gate"&&typeof renderHomeRows==="function")renderHomeRows();}catch(_e){}
-if(id==="stat"&&statChartReady)setTimeout(drawStat,250);
+if(id==="stat"&&statChartReady){requestAnimationFrame(function(){requestAnimationFrame(function(){try{drawStat();}catch(_e){}});});setTimeout(function(){try{drawStat();}catch(_e){}},180);}
 try{setTimeout(function(){consumeLocate();},300);}catch(e){}
 }
 // 搜索跳转：滚动到具体项、自动展开其所在折叠区并高亮
@@ -5641,11 +5798,11 @@ var dy=lkStart-t;
 if(dy>45&&lkBase<=2){passGate();lkStart=null;return;}
 if(Math.abs(dy)>6&&dy<=45)e.preventDefault();
 },{passive:false});
-document.addEventListener("touchend",function(){
+document.addEventListener("touchend",function(e){
 if(!LOCKED){return;}
 var wasStart=lkStart;
-if(lkStart!==null&&(lkY-lkStart)>30&&!inModal(e.target))toast("已到底啦，向上滑没用哦 (·ω·)");
-lkStart=null;if(wasStart!==null&&inModal(e.target))return;
+if(lkStart!==null&&(lkY-lkStart)>30&&!inModal(e&&e.target))toast("已到底啦，向上滑没用哦 (·ω·)");
+lkStart=null;if(wasStart!==null&&inModal(e&&e.target))return;
 setTimeout(function(){if(LOCKED)scrollHomeTop();},30);
 },{passive:true});
 document.addEventListener("wheel",function(e){
@@ -5673,6 +5830,13 @@ LOCKED=false;lockArmed=false;
 rowFaceSeq++;reSeed();
 render(id);
 });
+}
+// 进管理立刻重绘：登录态翻转后绕过 go 的同页忽略，直接换掉锁卡 DOM
+function enterAdminUI(){
+try{applyNav("admin");}catch(e){}
+try{renderTabs();}catch(e){}
+try{updateBadges();}catch(e){}
+try{if(window.__acTick)window.__acTick();}catch(e){}
 }
 // 导航入口：门禁/转场/排队/同页四分支，同页直接忽略
 function go(id){
@@ -5727,6 +5891,7 @@ var authed=false;try{authed=sessionStorage.getItem("sihuo_admin_authed")==="1";}
 if(navLock){armPending(goAdmin);return;}
 if(admin){  /* 已在管理模式：再点一次＝退出管理。停留在普通模式也有的页面则留在原页（换成普通模式）；若当前是管理独有页（管理）则回货单页。普通登录态保留 */
 admin=false;LOCKED=false;lockArmed=false;lkStart=null;applyLock();
+try{if(window.__acTick)window.__acTick();}catch(e){}   // 退出立刻收云朵
 try{allowEdit=localStorage.getItem("sihuo_allowEdit")==="1";}catch(e){}
 var fromAdmin=(cur==="admin");
 var from=fromAdmin?"gate":(cur||"gate");   /* 管理页→今日货单；其余（闸口/理货/统计/舱单/邮箱/工作台）留在原页，按普通模式重渲染 */
@@ -5741,14 +5906,26 @@ cur=from;render(from);
 });navLock=false;});
 return;
 }
-if(authed){  /* 本次会话已输对过口令：免密直进，不依赖 LOCKED */
+// 免密直进：会话标记只是提示，必须服务端确认管理员（伪造 sessionStorage 无效）
+if(authed){
+var proceed=function(){
 LOCKED=false;lockArmed=false;lkStart=null;applyLock();
 try{allowEdit=localStorage.getItem("sihuo_allowEdit")==="1";}catch(e){}
 getEditTasks();
 admin=true;
+try{if(window.__acTick)window.__acTick();}catch(e){}   // 进管理立刻放云朵
 navLock=true;
 sweep(function(){runNav(function(){render("admin");});navLock=false;});
-return;
+};
+if(window.Cloud&&window.Cloud.amIAdmin){
+return window.Cloud.amIAdmin().then(function(isA){
+if(!isA){try{sessionStorage.removeItem("sihuo_admin_authed");}catch(e){}
+try{if(window.__acTick)window.__acTick();}catch(e){}
+return goAdmin();}   // 标记作废 → 回锁卡
+proceed();
+}).catch(function(){proceed();});   // 网络不通保留离线能力
+}
+proceed();return;
 }
 try{allowEdit=localStorage.getItem("sihuo_allowEdit")==="1";}catch(e){}
 getEditTasks();
@@ -5993,7 +6170,12 @@ try{initAdminPass();}catch(e){}
 // 启动始终为普通页面：即便开过自动登录
 LOCKED=!readGateFlag();applyLock();if(!LOCKED)render("gate");bindNav();refreshStamps();
 // 弹层内判定：closest 命中 .confirm/.sheet 即算在模态中
-function inModal(t){try{if(t&&t.closest&&t.closest(".confirm,[data-modal],.sheet"))return true;}catch(e){}var ids=["confirmBox","manageBox","pickTaskBox"];for(var i=0;i<ids.length;i++){var b=document.getElementById(ids[i]);if(b&&b.style.display!=="none")return true;}return false;}
+// 弹层内判定：按计算样式看是否真显示（内联 style.display 为空串，不能被当成"显示"）
+function inModal(t){
+try{if(t&&t.closest){var c=t.closest(".confirm,[data-modal],.sheet");if(c&&getComputedStyle(c).display!=="none")return true;}}catch(e){}
+var ids=["confirmBox","manageBox","pickTaskBox"];
+for(var i=0;i<ids.length;i++){var b=document.getElementById(ids[i]);if(b&&getComputedStyle(b).display!=="none")return true;}
+return false;}
 // 轻量刷新：只重绘当前所在页，不跳页
 var _softSig="",_softSigMail="";
 // 邮箱专属签名：只有反馈/回复数据真变才变
@@ -6509,14 +6691,14 @@ panel.innerHTML=
 '</div>'+
 '</div>';
 mask.appendChild(panel);document.body.appendChild(mask);
-try{var k=localStorage.getItem("sihuo_admin_key");if(k)panel.querySelector("#__acKey").value=k;}catch(e){}
+// ADMIN_KEY 不落本机：每次手动输入，避免设备被碰一下就能批量建号
 panel.querySelector("#__acRun").onclick=function(){
 var key=panel.querySelector("#__acKey").value.trim();
 var list=parseRoster(panel.querySelector("#__acList").value);
 var out=panel.querySelector("#__acOut");
 if(!key){return toast("先填函数口令 ADMIN_KEY","err");}
 if(!list.length){return toast("名单为空或解析失败","err");}
-try{localStorage.setItem("sihuo_admin_key",key);}catch(e){}
+// 不缓存 ADMIN_KEY
 out.textContent="提交 "+list.length+" 条，处理中…";
 panel.querySelector("#__acRun").disabled=true;
 callCreate(list,key).then(function(d){
@@ -6599,6 +6781,8 @@ var cloudSession=false;
 try{var _c=sb();if(_c&&_c.auth&&_c.auth.getSession){var _s=await _c.auth.getSession();cloudSession=!!(_s&&_s.data&&_s.data.session);}}catch(e){}
 // 必须是“本次打开页面后真正点过‘云端登录并进入’且成功”（会话级标记）
 var entered=false; try{entered=sessionStorage.getItem("sihuo_admin_authed")==="1";}catch(e){}
+// 云朵仅管理模式显示：非管理模式（含退出管理后）一律收起
+if(typeof admin!=="undefined"&&!admin){b.style.display="none";return;}
 // 页面隐藏（预览窗切到代码页等）时不显示
 if(document.hidden){b.style.display="none";return;}
 if(!entered){b.style.display="none";return;}
@@ -6683,7 +6867,7 @@ m.querySelector("#__pwOk").onclick=function(){
 var p1=pw1.value,p2=pw2.value,e=m.querySelector("#__pwErr"),okBtn=m.querySelector("#__pwOk");
 if(!p1||p1.length<6){e.textContent="新密码至少 6 位";return;}
 if(p1!==p2){e.textContent="两次输入不一致";return;}
-if(p1===(sessionStorage.getItem("__oldPw")||"")){e.textContent="新密码不能和旧密码一样";return;}
+if(hashPw(p1)===(sessionStorage.getItem("__oldPw")||"")){e.textContent="新密码不能和旧密码一样";return;}
 // 改密 + 清标记：失败不退出，可原层只重试清标记（不重复改密）
 okBtn.disabled=true;e.textContent="处理中…";
 var step=pwUpdated?Promise.resolve():c.auth.updateUser({password:p1}).then(function(r){if(r&&r.error)throw r.error;pwUpdated=true;});
@@ -6827,7 +7011,7 @@ if(now-tmAt<60000)return; tmAt=now;
 try{
 var c=window.SB||(typeof sb==="function"?sb():null);
 if(!c||!c.from)return;
-c.from("profiles").select("name,title").then(function(r){
+c.from("profiles_public").select("name,title").then(function(r){
 if(r&&r.data){r.data.forEach(function(x){if(x&&x.name&&x.title)TM[x.name]=String(x.title);});decorateNames();}
 }).catch(function(){});
 }catch(e){}
